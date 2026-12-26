@@ -21,11 +21,14 @@ def tris():
 
 # ---------------------------------------------------------------- 1. vat chan: loang tu diem xuat phat
 G, UP, DOWN, LOW = .4, 1.15, 1.2, -4.5  # o luoi, treo toi da (nhay), bac xuong toi da, day vuc
+SHUT = [(-10.4, -.2, -1), (-10.4, 13.15, -1), (-10.4, 13.15, 14), (-10.4, -.2, 14)]  # mat chan trong long tuong tay (terrace.west_wall): nhay cao may cung khong vuot
 
 
 def blockers():
     hide = [o for o in sc.objects if any(k in o.name for k in ("FogVolume", "Ember", "Foliage", "Rift", "Vista", "Seal Ring", "BridgeRopes"))]  # day thung manh: khong tinh la tuong
     for o in hide: o.hide_viewport = True
+    me = bpy.data.meshes.new("Shut"); me.from_pydata(SHUT, [], [(0, 1, 2, 3)])
+    shut = bpy.data.objects.new("Shut", me); sc.collection.objects.link(shut)
     dg = bpy.context.evaluated_depsgraph_get(); dg.update()
     s = sc.objects["PlayerStart"].location
 
@@ -86,6 +89,8 @@ def blockers():
         k = len(v)
         v += [(*a, z - 1.5), (*b, z - 1.5), (*b, z + 4), (*a, z + 4)]
         f.append((k, k + 1, k + 2, k + 3))
+    bpy.data.objects.remove(shut)
+    f.append(tuple(range(len(v), len(v) + 4))); v += SHUT
     me = bpy.data.meshes.new("Blockers")
     me.from_pydata(v, [], f)
     o = bpy.data.objects.new("Blockers", me)
@@ -97,7 +102,9 @@ def blockers():
 
 
 def export(objs, name, **kw):
-    for o in sc.objects: o.select_set(o in objs)
+    for o in sc.objects:
+        o.hide_select = False
+        o.select_set(o in objs)
     p = os.path.abspath(os.path.join(OUT, name))
     bpy.ops.export_scene.gltf(filepath=p, export_format="GLB", use_selection=True, export_animations=False, **kw)
     print("EXPORT %s %.1f MB" % (name, os.path.getsize(p) / 1e6))
@@ -129,7 +136,7 @@ def weld(me):
 
 
 block, _ = blockers()
-if walk.check(): sys.exit("Vat chan de len duong di")
+if walk.check() or walk.sealed(): sys.exit("Duong di bi chan, hoac loi trai san truoc bi ho")
 export([block], "seal_path_blockers.glb", export_materials="NONE", export_normals=False, export_texcoords=False)
 bpy.data.objects.remove(block)
 n0, r, done = tris(), random.Random(1), set()

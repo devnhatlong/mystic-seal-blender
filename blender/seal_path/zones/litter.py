@@ -59,6 +59,7 @@ class Leafy:
 # ================================================================== mat dat that: ban do cao do tu tia chieu
 class Ground:
     X0, X1, Y0, Y1, ST = -46.5, -27.0, 60.6, 95.0, .07
+    HOLD = True                                              # dai san sat tuong phai (x > -31) lay cao do da luu: doi tuong, doi cong thi la va bui quanh san tron van y nguyen
 
     def __init__(self):
         bpy.context.view_layer.update()
@@ -83,6 +84,9 @@ class Ground:
         self.x, self.y = np.arange(self.X0, self.X1, s), np.arange(self.Y0, self.Y1, s)
         self.XX, self.YY = np.meshgrid(self.x, self.y)
         self.Z = np.array([[self.ray(x, y) for x in self.x.tolist()] for y in self.y.tolist()])
+        if self.HOLD:
+            z = np.load(os.path.join(HERE, "plants", "yard_hold.npz"))["z"]
+            self.Z[:, -z.shape[1]:] = z
         g = np.array([[H(x, y) for x in np.arange(self.X0, self.X1 + .5, .5).tolist()] for y in np.arange(self.Y0, self.Y1 + .5, .5).tolist()])
         self.H = self.bil(g, (self.XX - self.X0) / .5, (self.YY - self.Y0) / .5)
         self.r = np.hypot(self.XX - DISC[0], self.YY - DISC[1])
@@ -499,7 +503,7 @@ def mow(g, D, pts):
     P = np.maximum(sm(.30, .75, D) * .80, K * .72)             # chua lai it co: vuon qua dam la, chen trong bui
     P2 = np.maximum(np.maximum(P, K * 1.), 1. * ((g.XX > -41.4) & (g.XX < -38.4) & (g.YY > 71.0) & (g.YY < 76.4)))      # bui cu che dam la truoc san
     tot = 0
-    for nm in ("GardenGrassFoliage", "GardenFoliage"):
+    for nm in ("GardenGrassFoliage", "GardenFoliage", "GardenWallsRightBushFoliage", "GardenWallsRightIvyFoliage"):
         o = scene.objects.get(nm)
         if not o: continue
         me, dead, last, kill = o.data, [], None, False

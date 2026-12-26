@@ -1,6 +1,7 @@
 """San da bac nha nguyen: san lat vo, bac thang, san go gay, hai tru cong, lan can vom cheo, cau go di ve phia tay.
 LUU Y: hai tru cong dat o dau ngoai san go (y 16-17.4), khong phai y 11.6, vi chi o do moi khop anh 4, 5 va 7.
 Mui san sup la mot mat doc duy nhat, cao do lay tu dz(x, y), duong vien tu span(y).
+West_wall() bit loi di men mat nha nguyen sang phia tay: tu san nay chi di tiep duoc bang cau go (walk.sealed() kiem tra dieu do).
 done() bo cac mat khong diem nhin nao trong NEAR/FAR thay duoc: them loi di moi thi phai them diem nhin."""
 from kit import *
 import bmesh
@@ -11,6 +12,7 @@ Y0, TREAD = 11.1, .32            # chan bac thang, be rong mat bac
 Y1 = Y0 + 6 * TREAD             # mep truoc san go
 GATE_L, GATE_R = (-5.55, 17.4), (5.1, 16.4)
 RX0, RX1, RY, RW = -3.2, -16.6, 14.8, 1.4  # cau go
+WEST = -10.4                    # tuong bit loi ben trai: tu tru op nha phu ra toi lan can, chi con duong cau go
 U = random.uniform
 G = random.gauss
 
@@ -677,9 +679,15 @@ def spike(q, x, y, z, h):
 
 
 # ------------------------------------------------------------------ dong do nat
+def across(*P):
+    """Thanh dai dam xuyen tuong tay (hien o ca hai mat)."""
+    x = [p[0] for p in P]
+    return min(x) < WEST - .5 and max(x) > WEST + .5
+
+
 def heap(q, x, y, s, side):
     """Dong dam gay, re, than cay, da. side: -1 trai, 1 phai."""
-    z = H(x, y)
+    z, void = H(x, y), B()      # void: van ve de giu nguyen day so ngau nhien, nhung khong dung toi
     free = lambda *P: all(abs(p[0]) > (3.5 if p[1] > 8 else 2.0) and p[0] * x > 0 for p in P)
     rocks(q, x, y + .5, z, 2.6 * s, 1.6 * s, 1.5 * s, 6)
     rocks(q, x + side * 1.4, y, z, 2.0 * s, 1.5 * s, 1.1 * s, 5)
@@ -689,16 +697,16 @@ def heap(q, x, y, s, side):
         L = U(1.8, 3.3) * s
         if not free((a, b), Vector((a, b, z)) + t * L):
             continue
-        bar(q, (a, b, z - .1), Vector((a, b, z)) + t * L, U(.13, .26), U(.1, .22), random.choice((WOOD, OLD, PALE)))
+        bar(void if across((a, b), Vector((a, b, z)) + t * L) else q, (a, b, z - .1), Vector((a, b, z)) + t * L, U(.13, .26), U(.1, .22), random.choice((WOOD, OLD, PALE)))
     for _ in range(4):
         a, b, g, L = x + G(0, 1.0), y + G(0, .5), random.choice((-1, 1)), U(1.4, 2.4) * s
         if not free((a - g * L * .9, b - .9), (a + g * L * .9, b + .3)):
             continue
-        limb(q, [(a - g * L * .8, b - U(.3, .9), z + U(0, .3)), (a - g * L * .3, b - .2, z + U(.7, 1.3) * s), (a + g * L * .3, b, z + U(1.2, 2.0) * s), (a + g * L * .8, b + U(-.3, .3), z + U(1.0, 2.6) * s)], U(.12, .22), U(.05, .13), 7, 3, BARK, .12)
+        limb(void if across((a - L * .8, b), (a + L * .8, b)) else q, [(a - g * L * .8, b - U(.3, .9), z + U(0, .3)), (a - g * L * .3, b - .2, z + U(.7, 1.3) * s), (a + g * L * .3, b, z + U(1.2, 2.0) * s), (a + g * L * .8, b + U(-.3, .3), z + U(1.0, 2.6) * s)], U(.12, .22), U(.05, .13), 7, 3, BARK, .12)
     for _ in range(int(14 * s)):
         a, b, L, rz = x + G(0, 1.5), y + G(-.3, .8), U(.9, 2.2), U(0, 360)
         if free((a, b), (a - L * math.sin(math.radians(rz)), b + L * math.cos(math.radians(rz)))):
-            loose(q, a, b, z + .12 + U(.2, 1.3) * s * math.exp(-((a - x) / 1.2) ** 2), L, U(.16, .32), rz, G(0, 24) * math.exp(-((a - x) / 1.2) ** 2), mat=random.choice((WOOD, OLD, PALE)))
+            loose(void if across((a, b), (a - L * math.sin(math.radians(rz)), b)) else q, a, b, z + .12 + U(.2, 1.3) * s * math.exp(-((a - x) / 1.2) ** 2), L, U(.16, .32), rz, G(0, 24) * math.exp(-((a - x) / 1.2) ** 2), mat=random.choice((WOOD, OLD, PALE)))
     for _ in range(int(16 * s)):
         slab(q, x + G(0, 1.7), y + G(-.6, .8), z + U(.15, .6), U(.3, .8), U(.25, .6), U(.2, .35), tiltdeg=16)
 
@@ -773,7 +781,7 @@ def wrecks(q):
     limb(q, [(5.8, 5.6, .35), (6.7, 5.4, .4)], .27, .25, 10, 4, DEAD, .08)
     limb(q, [(-2.9, 6.0, .25), (-3.6, 5.8, .3)], .2, .19, 9, 3, BARK, .06)
     slab(q, 3.4, 7.2, 1.0, .26, .16, 1.1, rz=30, tiltdeg=8, jitter=.03)
-    for x, y in ((-10.5, 6.5), (10.8, 5.6), (-13.2, 7.6), (13.4, 7.2)):
+    for x, y in ((-8.8, 6.6), (10.8, 5.6), (-13.2, 7.6), (13.4, 7.2)):
         rocks(q, x, y, H(x, y), 2.2, 1.8, U(.9, 1.9), 5)
 
 
@@ -865,6 +873,103 @@ def parapet(q, fo):
     for _ in range(12):
         if _ % 2: grass(fo, x + U(-1.1, .6), y - .95 + G(0, .06), DECK + .94, 6, .28)
         else: grass(fo, x + U(-2.4, 1.2), y - 1.35 + G(0, .1), DECK, 7, .35)
+
+
+# ------------------------------------------------------------------ tuong bit loi ben trai
+def west_wall(q, fo, iv):
+    """Tuong da do dinh chan ngang san truoc, hai mat deu nhin thay. Dinh tuong va dinh tru khong noi nao duoi 6.6 m:
+    dong go, tru op (4.5 m), chop lan can deu la bac leo, nen thap hon 6.5 m la nhay 1.15 m qua duoc (da thu)."""
+    old = q.M
+    q.M = at(WEST, 0, 0, 90)        # truc x cuc bo = y that; -y cuc bo = mat phia san
+    T, END = .45, 12.35
+    top, caps = ((0, 8.4), (2.3, 8.4), (3.6, 7.9), (5.4, 7.5), (6.4, 6.7), (7.5, 6.6), (8.5, 7.4), (10.4, 7.2), (12, 6.9)), []
+    q.box(6, 0, -1, 12.3, 2 * T, 7, STONE)
+    x, last = -.15, None
+    while x < 12:                   # dinh vo bac thang theo tung hang da
+        w = min(U(.5, 1.15), 12.1 - x)
+        h = max(6.6, round((lerps(x + w / 2, top) + G(0, .28)) * 2) / 2)
+        q.box(x + w / 2, 0, 6, w, 2 * T, h - 6, STONE)
+        caps.append((h, x + w / 2, w))
+        if h > 6.9 and random.random() < .55:
+            slab(q, x + w / 2, 0, h + .13, w * 1.02, 2 * T + .22, .15, PLAIN, .03, G(0, 1.5), 1.2)
+        elif random.random() < .6:
+            q.box(x + w * U(.3, .7), U(-.12, .12), h, w * U(.35, .6), U(.45, .75), U(.18, .42), random.choice((STONE, PLAIN)))
+        x += w
+    # chan tuong loe, gio chi ngang
+    q.box(6, 0, -1, 12.3, 1.34, 1.42, STONE)
+    lo, hi = ([(a, b, z) for a, b in ((-.15, -y), (12.15, -y), (12.15, y), (-.15, y))] for y, z in ((.67, .42), (T, .74)))
+    q.hull([lo, hi] + [[lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]] for i in range(4)], PLAIN)
+    for s in (-1, 1):
+        x = 0
+        while x < 11.8:
+            w = min(U(1.1, 2.0), 12.2 - x)
+            if random.random() < .86:
+                q.box(x + w / 2, s * (T + .05), 3.0 + G(0, .008), w - .03, .24, .2, PLAIN)
+            x += w
+        # da khoi nho ra tung hang
+        z, row = .75, 0
+        while z < 8:
+            x = -.5 * (row % 2)
+            while x < 11.9:
+                w = random.choice((.9, 1.0, 1.0, 1.3))
+                a, c = max(0, x), min(11.9, x + w)
+                if c - a > .3 and z + .5 < lerps((a + c) / 2, top) - .5 and not 2.6 < z + .25 < 3.3 and random.random() < .42:
+                    t = U(.03, .075)         # nho ra it hon 9 cm: khong dat chan leo duoc
+                    q.box((a + c) / 2, s * (T + t / 2 - .02), z + .015, c - a - .03, t + .04, .47, random.choice((PLAIN, PLAIN, PLAIN, STONE)))
+                x += w
+            z, row = z + .5, row + 1
+        for x in (4.3, 9.0):        # tru op hai bac, mai doc
+            for w, d0, d1, z0, z1 in ((1.15, .85, .5, -1, 2.2), (.95, .5, .06, 2.2, 4.0)):
+                q.box(x, s * (T + d0 / 2 - .1), z0, w, d0 + .2, z1 - z0, STONE)
+                q.box(x, s * (T + d0 / 2 - .06), z1 - .14, w + .14, d0 + .26, .14, PLAIN)
+                zt = z1 + (d0 - d1) * 1.2
+                lo = [(x + i * w / 2, s * y, z1) for i, y in ((-1, T - .1), (1, T - .1), (1, T + d0), (-1, T + d0))]
+                hi = [(x + i * w / 2, s * y, zt) for i, y in ((-1, T - .1), (1, T - .1), (1, T + d1), (-1, T + d1))]
+                q.hull([lo, hi] + [[lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]] for i in range(4)], PLAIN)
+    # tru cuoi tuong, an vao lan can va dam xuong vuc: khong lach vong qua duoc
+    q.box(END, 0, -7, 1.3, 1.3, 14.1, STONE)
+    q.box(END, 0, .3, 1.5, 1.5, .5, PLAIN); q.box(END, 0, 3.0, 1.46, 1.46, .2, PLAIN); q.box(END, 0, 5.9, 1.4, 1.4, .16, PLAIN)
+    q.box(END, 0, 7.1, 1.62, 1.62, .2, PLAIN); q.box(END, 0, 7.3, 1.36, 1.36, .5, PLAIN, .55)
+    spike(q, END, 0, 7.75, 1.7)
+    q.M = old
+    # da roi duoi chan tuong, thap de khong thanh bac leo
+    for s, n in ((1, 34), (-1, 26)):
+        for _ in range(n):
+            y, d = 6.9 + G(0, 1.7), .75 + abs(G(0, .75))
+            if 1.5 < y < 11.6:
+                k = U(.16, .5)
+                x = WEST + s * d
+                q2 = q.M
+                q.M = tilt(x, y, H(x, y) - .08, G(0, 13), G(0, 13), U(0, 180))
+                q.box(0, 0, 0, k * U(1.2, 1.7), k, k * .85, random.choice((STONE, PLAIN, PLAIN, ROCK)), .94)
+                q.M = q2
+    for x, y, w, L, ry, rz in ((WEST + 1.05, 6.2, .75, 1.25, 38, 8), (WEST - 1.0, 7.2, .7, 1.1, -40, -12)):      # phien dinh tuong truot xuong, tua vao chan
+        put(q, tilt(x, y, H(x, y) - .05, 0, ry, rz), lambda b: b.box(0, 0, 0, w, L, .17, PLAIN, .97))
+    # thuong xuan, co, duong xi hai ben
+    for s, spots in ((1, ((1.55, 2.1, 6.4, 9), (5.1, 1.7, 3.6, 6), (9.75, 1.8, 5.2, 8))), (-1, ((1.6, 1.7, 5.4, 7), (6.1, 2.2, 3.9, 8), (10.0, 1.4, 3.6, 5)))):
+        f, Y, N = WEST + s * (T + .13), Vector((0, s, 0)), Vector((s, 0, 0))      # Y doi chieu theo mat tuong de phap tuyen la huong ra ngoai
+        for y, w, h, n in spots:
+            ivy(iv, (f, y if s > 0 else y + w, .15), Y, N, w, h, n)
+        for h, y, w in sorted(caps)[:4]:        # ru tu dinh that cua tung khoi, cho tuong thap nhat
+            for _ in range(2):
+                L = U(.8, 1.9)
+                creeper(iv, (f, y + G(0, w * .22), h + U(.04, .14)), Y, N, L * U(.42, .6), L, "hang")
+        for _ in range(26):
+            y = U(1.6, 11.6)
+            x = WEST + s * U(.8, 1.3)
+            grass(fo, x, y, None, 9, U(.35, .7))
+        for y, k in ((2.1, .8), (3.4, .7), (6.0, .75), (7.9, .85), (10.4, .8)):
+            x = WEST + s * U(.85, 1.15)
+            fern(fo, x, y, None, k)
+        shrub(fo, WEST + s * 1.25, 3.0 if s > 0 else 8.1, None, .85, 90, (OCHRE, OLIVE, OLIVE))
+
+
+def aside(seed, fn, *a):
+    """Goi fn voi day so ngau nhien rieng: them bot chi tiet o day khong lam xe dich phan con lai cua map."""
+    s, p = random.getstate(), PR.getstate()
+    random.seed(seed); PR.seed(seed)
+    fn(*a)
+    random.setstate(s); PR.setstate(p)
 
 
 # ------------------------------------------------------------------ thuc vat
@@ -994,6 +1099,11 @@ def build():
     q = B()
     walkway(q)
     done(q, "TerraceWalkway")
+    q, gr, iv = B(), B(), B()
+    aside(21, west_wall, q, gr, iv)
+    q.finish("TerraceWestWall", "Terrace")          # khong qua done(): giu ca mat tren de nhin tu tren cao van kin
+    gr.finish("TerraceWestWallFoliage", "Terrace")
+    iv.finish("TerraceIvyFoliage", "Terrace")
     roots(tw)
     tw.finish("TerraceTwigsFoliage", "Terrace")
     plants(fo)

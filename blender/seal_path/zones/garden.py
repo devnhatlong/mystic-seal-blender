@@ -7,17 +7,19 @@ PX = -36.0                # truc duong di
 SX, SY = -35.8, 98.0      # tuong Nguoi Canh An; be rong 7.4 (x) sau 6.0 (y), mat truoc be y = 95
 WX = -26.5                # truc tuong phai
 PY = 86.0                 # cong vang tren tuong phai
+BACK = 5.0                # ca cum tuong phai lui ra sau bao nhieu met (moi thu dung o cho cu, cuoi cung wall_group() doi mot lan; sua so nay la du)
 V3 = Vector
-FX, FY, CANT = -28.1, 85.5, 20                       # khoi cong nho ra, xoay CANT do ve phia loi vao; F: tam mat tien
-BAY = at(FX, FY, GZ, CANT - 90)                      # +x doc mat tien ve phia loi vao, -y ra san, z = 0 mat dat
-BAYI = BAY.inverted()
-MOURN = [(-29.80, 89.09, .84, 1.0, CANT - 90), (-27.86, 79.75, .84, 1.0, -82)]     # hai tuong ao choang hai ben cong
+FX, FY = WX - 1.0, 85.675                            # khoi cong nam thang trong tuong, mat tien nho .2 m; F: tam mat tien
+BAY = at(FX, FY, GZ, -90)                            # +x doc mat tien ve phia loi vao, -y ra san, z = 0 mat dat
+MOURN = [(-27.86, 91.40, .84, 1.0, -98), (-27.86, 79.95, .84, 1.0, -82)]     # hai tuong ao choang doi xung hai ben cong, giua hoc tuong
+KEEP = at(-28.1, 85.5, GZ, -70).inverted()           # khoang san truoc cong khong trong cay cu (yard.py lat lai phan nay)
+KEEPM = [(-29.80, 89.09), (-27.86, 79.75)]
 
 
 def in_bay(x, y, m=0):
-    """Trong chan khoi cong, be tuong ao choang hoac doan tuong thap noi tiep?"""
-    p = BAYI @ V3((x, y, GZ))
-    return (-3.2 - m < p.x < 3.1 + m and -.50 - m < p.y < 3) or (-6.2 - m < p.x < -3 and .1 - m < p.y < 3.4) or any(max(abs(x - a), abs(y - b_)) < .72 + m for a, b_, *_ in MOURN)
+    """Trong khoang san chua cho cong vang?"""
+    p = KEEP @ V3((x, y, GZ))
+    return (-3.2 - m < p.x < 3.1 + m and -.50 - m < p.y < 3) or (-6.2 - m < p.x < -3 and .1 - m < p.y < 3.4) or any(max(abs(x - a), abs(y - b_)) < .72 + m for a, b_ in KEEPM)
 
 
 # ================================================================== builder luoi co dinh chung (to bong muot)
@@ -667,7 +669,7 @@ def trees():
     spots = [  # kieu, x, y, ti le, xoay
         (dead, -32.35, 68.9, 1.05, 0), (dead, -39.4, 62.9, .7, 140), (dead, -44.6, 80.4, .9, 70), (lead, -51.4, 92.6, .95, 0), (pair, -45.0, 94.2, 1.06, -3), (bow, -43.9, 98.8, 1.0, 3),
         (big_, -31.2, 100.2, 1.0, 0),
-        (reach, -46.9, 67.6, 1.05, -4), (tall, -23.8, 67.6, .8, -50),
+        (reach, -46.9, 67.6, 1.05, -4), (tall, -18.9, 66.6, .8, -50),
         (kinds[2], -44.8, 55.4, .95, -8), (kinds[1], -18.7, 79, 1.15, 4), (near, -42.9, 49.5, 1.12, 4)]
     for i, (k, x, y, s, rz) in enumerate(spots):
         for me, nm in zip(k, ("GardenTree_%02d", "GardenTreeFoliage_%02d")):
@@ -777,7 +779,7 @@ def gatehouse(q, thick=3.2, panel=None, half=2.1, spring=4.9):
 
 def coping(q, x0, x1, h, t, ruin=.0):
     """Go, may tuong va phien dinh vo le."""
-    L, c = x1 - x0, (x0 + x1) / 2
+    L, c = x1 - x0 + .04, (x0 + x1) / 2          # nho qua dau tuong 2 cm: khong trung mat
     q.box(c, 0, -.4, L, t + .36, .95, PLAIN)
     q.box(c, 0, .55, L, t + .2, .14, PLAIN)
     q.box(c, 0, h - .62, L, t + .16, .12, PLAIN)
@@ -887,25 +889,15 @@ def walls(fig):
     for y0, y1 in ((78.2, 82.75), (88.6, 96.5)):
         q.box((lx(y0) + lx(y1)) / 2, 0, -.5, y1 - y0, t, h2 + .5, STONE)
         coping(q, lx(y1), lx(y0), h2, t, .05)
-    q.box(lx(83.1), .25, -.5, 1.0, t - .5, h2 + .5, STONE)       # chen khe giua dau tuong va hong khoi cong
-    for y, fin, s in ((78.75, 3.6, .46), (81.6, 2.8, .36), (93.4, 3.0, .38), (96.2, 3.6, .42)):
+    for y, fin, s in ((78.42, 3.6, .46), (81.6, 2.8, .36), (89.75, 2.8, .36), (93.4, 3.0, .38), (96.2, 3.6, .42)):
         buttress(q, lx(y), h2, t, fin=fin, s=s)
-    for y in (79.95,):      # hoc mu tren tuong, sau tuong canh cong
+    for y in (79.95, 91.40):      # hoc mu tren tuong, sau hai tuong canh cong
         old = q.M
         q.M = old @ Matrix.Translation((lx(y), 0, 0))
         q.frame(.80, .7, 3.9, -t / 2 - .08, .24, .2, PLAIN)
         q.box(0, -t / 2 - .1, .62, 2.3, .35, .16, PLAIN)
         q.M = old
-    # doan tuong thap noi tiep khoi cong ve phia tuong Nguoi Canh An, roi quay lai tuong thang
-    old, hw = q.M, 4.6
-    q.M = BAY @ Matrix.Translation((0, .92, 0))
-    q.box(-4.4, 0, -.5, 3.1, 1.3, hw + .5, STONE)
-    coping(q, -5.90, -2.9, hw, 1.3)
-    buttress(q, -5.55, hw, 1.3, .72, 2.5, .34); finial(q, -4.35, 0, hw + .15, 1.7, .25)
-    q.box(-5.25, 1.75, -.5, 1.3, 2.9, hw + .5, STONE)
-    q.box(-5.25, 1.75, hw - .12, 1.8, 2.9, .16, PLAIN); q.box(-5.25, 1.75, hw + .04, 1.0, 2.9, .24, PLAIN)
-    for z0, hh, e in ((.55, .10, .16), (hw - .62, .12, .12)): q.box(-5.25, 1.75, z0, 1.3 + e, 2.9, hh, PLAIN)
-    q.M = old
+    coping(B(), -5.90, -2.9, 4.6, 1.3)                           # bo di, chi de giu day so ngau nhien: phan tuong do ben duoi khong doi hinh
     ks = K()
     # doan nam (y 62..78) do nat, cao nhat 2.6 m: de camera 7 thay tuong Nguoi Canh An
     ruin(q, lx(78.25), lx(76.9), t, lambda x: 2.4 + (lx(76.9) - x) * 2.9)
@@ -925,6 +917,7 @@ def walls(fig):
     q.M = PM
     n0, u = len(q.f), len(q.uv)
     gatehouse(q, 3.0, VOID, PHW, PSP)
+    q.face([(x, 1.1, z) for x, z in [(-PHW, -.3)] + q.arch(PHW, PSP) + [(PHW, -.3)]], (0, 1, 0), STONE)      # lung cong: xay bit
     for i in range(n0, len(q.f)):                                # dai gach qua hep nhin nhu ngoac vuong: doi sang da tron
         P = [q.v[j] for j in q.f[i]]
         n = 2 * len(P)
@@ -1016,22 +1009,26 @@ def dust():
     P_ = lambda u, v: tuple(BAY @ V3((u, v, 0)))[:2]
     cards = [(m1, -30.0, 47.5, 6, -.3, 2.2, 10), (m1, -24.5, 45, 6.5, -.6, 3.0, 0), (m1, -36, 64.6, 4.2, .2, 2.2, 0), (m1, -35.6, 69.5, 6, 0, 2.0, 8),
              (m4, -36.4, 93.4, 6.2, -.65, .85, -3), (m4, -41.6, 95.4, 4.0, -.55, .80, 6), (m4, -30.8, 95.6, 3.8, -.50, .80, -12),     # truoc be tuong: mong, thap (be con co tam rieng trong statue.py)
-             (m2, *P_(.6, -2.0), 5.2, .2, 2.4, CANT - 88), (m3, *P_(0, -1.1), 3.6, .5, 2.5, CANT - 90), (m3, *P_(-.6, -3.2), 4.2, -.2, 1.7, CANT - 76),
-             (m2, *P_(-4.6, -1.7), 3.6, 0, 1.9, CANT - 72), (m2, *P_(5.2, -3.3), 4.4, 0, 2.0, CANT - 84), (m2, -31.0, 74.4, 5.0, -.2, 1.7, -20)]
-    mats = [m1, m2, m3, m4]
+             (m2, *P_(.6, -2.0), 5.2, .2, 2.4, -88), (m3, *P_(0, -1.1), 3.6, .5, 2.5, -90), (m3, *P_(-.6, -3.2), 4.2, -.2, 1.7, -76),
+             (m2, *P_(-4.6, -1.7), 3.6, 0, 1.9, -72), (m2, *P_(5.2, -3.3), 4.4, 0, 2.0, -84), (m2, -31.0, 74.4, 5.0, -.2, 1.7, -20)]
+    dust_cards("FogVolumeRaysDust", cards[:7] + cards[-1:], [m1, m2, m3, m4])
+    dust_cards("FogVolumeRaysPortalDust", cards[7:-1], [m1, m2, m3, m4])
+
+
+def dust_cards(name, cards, mats):
     v, f, uv = [], [], []
     for m_, x, y, w, z, h, rz in cards:
         c, s = math.cos(math.radians(rz)) * w, math.sin(math.radians(rz)) * w
         f.append(tuple(range(len(v), len(v) + 4)))
         v += [(x - c, y - s, z - h), (x + c, y + s, z - h), (x + c, y + s, z + h), (x - c, y - s, z + h)]
         uv += [-1, -1, 1, -1, 1, 1, -1, 1]
-    me = bpy.data.meshes.new("FogVolumeRaysDust")
+    me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
     for m_ in mats: me.materials.append(m_)
     me.polygons.foreach_set("material_index", [mats.index(c[0]) for c in cards])
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv)
     me.update()
-    o = place("FogVolumeRaysDust", me, "FX")
+    o = place(name, me, "FX")
     o.visible_shadow = False
 
 
@@ -1079,7 +1076,7 @@ def steps(a, b_, r, seg):
     return [a] + [a + r + (b_ - a - 2 * r) * i / n for i in range(n + 1)] + [b_]
 
 
-def block(k, M_, L, W, Hh, mat, r=.03, amp=.01, seg=.36, seed=0, chips=0, warp=None, skip=()):
+def block(k, M_, L, W, Hh, mat, r=.03, amp=.01, seg=.36, seed=0, chips=0, warp=None, skip=(), under=False):
     """Khoi da mon tam day tai goc M_: dai L (x), rong W (y), cao Hh; canh tron r, mat nhap nho amp, sut me chips cho."""
     rr = random.Random(seed)
     r = min(r, L * .3, W * .3, Hh * .45)
@@ -1115,6 +1112,7 @@ def block(k, M_, L, W, Hh, mat, r=.03, amp=.01, seg=.36, seed=0, chips=0, warp=N
                 st = [(A[i], Bb[j]), (A[i + 1], Bb[j]), (A[i + 1], Bb[j + 1]), (A[i], Bb[j + 1])]
                 k.poly([p for p, _ in c], [n for _, n in c], [(uo[0] + (s + u) / T, uo[1] + (t + u * .37) / T) for s, t in st], mat)
     if "z" not in skip: grid(X, Y, lambda s, t: V3((s, t, Hh)), V3((0, 0, 1)), 0)
+    if under: grid(X, Y, lambda s, t: V3((s, t, 0)), V3((0, 0, -1)), 0)             # mat day, cho khoi treo tren dau nguoi choi
     for g in (-1, 1):
         if "y" not in skip: grid(X, Z, lambda s, t, g=g: V3((s, g * b_, t)), V3((0, g, 0)), g * 1.3)
         if "x" not in skip: grid(Y, Z, lambda s, t, g=g: V3((g * a, s, t)), V3((g, 0, 0)), g * 2.1)
@@ -1403,6 +1401,7 @@ BOULD = [(-41.3, 51.9, 2.1, 1.3, .75, 10), (-39.5, 50.6, 1.5, .8, .45, -12), (-3
          (-31.7, 55.2, 1.0, .75, .95, 0), (-29.7, 54.7, 1.3, 1.1, 1.1, 30), (-39.0, 46.6, 1.7, 1.1, .5, 10), (-32.6, 46.8, 1.8, 1.2, .5, -20),
          (-29.9, 48.7, 1.7, 1.3, .7, 0), (-46.6, 55.6, 1.3, .9, .9, 0), (-20.4, 63.6, 1.8, 1.2, 1.5, 20), (-22.6, 65.0, 1.0, .8, .6, 0), (-18.6, 69.5, 1.4, 1.1, 1.1, 50), (-21.5, 74.5, 1.7, 1.2, .8, 0),
          (-34.2, 105.2, 1.8, 1.2, .8, 0)]
+BEHIND = {(-20.4, 63.6): (-18.6, 63.8), (-22.6, 65.0): (-18.6, 72.6), (-21.5, 74.5): (-18.3, 75.6)}       # da nam sau tuong phai: nhuong cho khi tuong lui (BOULD giu so cu vi blocked() dung)
 LEDGE = [(-56.6, 90.6, 3.6, 2.0, 1.25, 8), (-53.6, 93.8, 2.6, 1.5, .85, -12), (-58.4, 85.6, 2.4, 2.0, 1.0, 30), (-49.6, 97.4, 2.4, 1.3, .60, 5), (-55.6, 77.0, 2.0, 1.5, .8, 30), (-43.6, 103.6, 2.6, 1.3, .8, -5), (-54.6, 72.0, 1.5, 1.1, .55, 70),
          (-48.0, 107.0, 2.6, 1.4, .7, 10), (-39.2, 107.8, 2.0, 1.2, .5, -15), (-28.4, 107.0, 2.4, 1.5, .8, 20)]
 
@@ -1412,6 +1411,7 @@ def solids():
     flagstones(k); kerbs(k)
     for i, t in enumerate(TOMBS): tomb(k, *t, i)
     for i, (x, y, sx, sy, sz, rz) in enumerate(BOULD):
+        x, y = BEHIND.get((x, y), (x, y))
         if y < 57: boulder(q, x, y, sx, sy, sz, rz, seed=i + 1)
         else: ledge(g, x, y, sx, sy, sz, rz, i + 1)
     for i, (x, y, sx, sy, sz, rz) in enumerate(LEDGE): ledge(g, x, y, sx, sy, sz, rz, 40 + i, None, 26)
@@ -1612,11 +1612,11 @@ def portal():
     k.finish("PortalGold", "Garden")
     # vom va tru chum: hai cum go, giua la dai cham
     z0 = 1.10
-    moulding(g, [(0, -1.15), (0, -1.50), (.03, -1.57), (.085, -1.60), (.14, -1.57), (.17, -1.51), (.20, -1.50), (.215, -1.56), (.235, -1.565)], PLAIN, M_, z0)
+    moulding(g, [(-.02, -1.15), (-.02, -1.50), (.03, -1.57), (.085, -1.60), (.14, -1.57), (.17, -1.51), (.20, -1.50), (.215, -1.56), (.235, -1.565)], PLAIN, M_, z0)
     moulding(g, [(.495, -1.565), (.515, -1.56), (.525, -1.52), (.545, -1.60), (.60, -1.69), (.67, -1.72), (.74, -1.69), (.795, -1.60), (.81, -1.54), (.84, -1.60), (.91, -1.60), (.93, -1.48)], PLAIN, M_, z0)
     ring = lambda r: [M_ @ V3((d * (PHW + r), -1.545, z)) for d, z in ((-1, z0), (-1, PSP))] + [M_ @ V3((-math.cos(a) * (PHW + r), -1.545, PSP + math.sin(a) * (PHW + r))) for a in (i * math.pi / 26 for i in range(1, 27))] + [M_ @ V3((PHW + r, -1.545, z0))]
     carved(st, ring(.225), ring(.505), nr, .28 * .74)
-    box = lambda x, z, L, W, h, mat=PLAIN, r=.03, sg=1.4, ch=0: block(st, M_ @ Matrix.Translation((x, -1.5, z)), L, W, h, mat, r, .008, sg, int(x * 31 + z * 97) % 997, ch)
+    box = lambda x, z, L, W, h, mat=PLAIN, r=.03, sg=1.4, ch=0: block(st, M_ @ Matrix.Translation((x, -1.5, z)), L, W, h, mat, r, .008, sg, int(x * 31 + z * 97) % 997, ch, under=z > 1)
     for s in (-1, 1):
         for z, h, L, W in ((-.5, .98, 2.02, 1.02), (.48, .13, 1.96, .90)): box(s * 3.10, z, L, W, h, PLAIN, .05, 1.0, 2)                        # bac chan chung
         for z, h, L, W in ((.61, .34, 1.02, .62), (.94, .17, 1.14, .74)): box(s * 2.71, z, L, W, h)                                             # de tru chum
@@ -1633,7 +1633,7 @@ def portal():
     pl = K()
     for i, (x, y, s, h, rz) in enumerate(MOURN):
         for z, w, hh in ((-.4, 1.19, .60), (.20, 1.06, .13), (.33, .88, h - .47), (h - .14, .98, .08), (h - .06, 1.08, .11)):
-            block(pl, at(x, y, GZ + z, rz), w, w, hh, FLAGST, .03, .010, .8, i * 10 + int(z * 9) + 4, 2)
+            block(pl, at(x, y, GZ + z, -90), w, w, hh, FLAGST, .03, .010, .8, i * 10 + int(z * 9) + 4, 2)
         place("PortalWarden", pal, "Garden", (x, y, GZ + h + .13), (0, 0, math.radians(rz)), s)
     pl.finish("PortalPlinths", "Garden"); st.finish("PortalStonework", "Garden")
     g.finish("PortalMouldings", "Garden")
@@ -1767,6 +1767,10 @@ def turf():
     col = ramp(k, (.415, .385, .20), (.61, .515, .262)) * (.12 + .95 * sh)[..., None]
     mt = add("TURF", material("StrawTurf", col, ht * .6 + sh * .4, 3, .97), 1.8)
     m2 = add("TURF2", tint("StrawTurfDusk", mt, (.95, .76, .42)), 1.8)      # trong vuon: vang dat, toi hon ngoai cong
+    turf_sheets("GardenTurfFoliage", mt, m2, ((-44, -28, 41, 57, .5, .075), (-62, -28, 60, 101, 1, .10), (-62, -22, 101, 111, 1, .10), (-25, -16, 61, 86, 1, .10)))
+
+
+def turf_sheets(name, mt, m2, sheets):
     v, f, uv = [], [], []
 
     def sheet(x0, x1, y0, y1, st_, off):
@@ -1782,18 +1786,15 @@ def turf():
                 x, y = x0 + (i + .5) * st_, y0 + (j + .5) * st_
                 if edge(x, y) > -1.1 or (57 < y < DISC[1] and abs(x - PX) < 3.1) or (abs(x - SX) < 3.4 and abs(y - SY) < 2.7) or math.hypot(x - DISC[0], y - DISC[1]) < DRO - .8 or (x < -43.6 and y < 53): continue
                 f.append([ids[i, j], ids[i + 1, j], ids[i + 1, j + 1], ids[i, j + 1]])
-    sheet(-44, -28, 41, 57, .5, .075)
-    sheet(-62, -28, 60, 101, 1, .10)
-    sheet(-62, -22, 101, 111, 1, .10)
-    sheet(-25, -16, 61, 86, 1, .10)
-    me = bpy.data.meshes.new("GardenTurfFoliage")
+    for a in sheets: sheet(*a)
+    me = bpy.data.meshes.new(name)
     me.from_pydata(v, [], f)
     me.materials.append(M[mt]); me.materials.append(M[m2])
     me.polygons.foreach_set("material_index", [int(v[c[0]][1] > 57) for c in f])
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", [c for q in f for i in q for c in (v[i][0] / 1.8, v[i][1] / 1.8)])
     me.polygons.foreach_set("use_smooth", [True] * len(f))
     me.update()
-    place("GardenTurfFoliage", me, "Garden")
+    place(name, me, "Garden")
 
 
 def rib(q, a, b_, w, mat=BARK):
@@ -1820,38 +1821,6 @@ def shrub(q, x, y, z=None, h=1.0, stems=6, ls=.2, mats=(OCHRE, OLIVE, OLIVE, OLI
     f, mt = fams_of(mats)
     sprays(q, (x, y, z), stems, h * (.95 if fine_ else 1.1), f, mt, (1.6, 4.0), .8, .18)
     sprays(q, (x, y, z), max(2, stems // 2), h * .7, f, mt, (.5, 1.2))
-
-
-def creeper(q, c, u, nrm, w, h, cell):
-    """Mot mang day leo ap tuong, hoi phong ra giua; c: tam."""
-    c, up = V3(c), V3((0, 0, 1))
-    b = PR.uniform(.06, .16)
-    if cell == "hang":
-        card(q, [c - up * h * t + nrm * (b * math.sin(math.pi * min(1, t + .15)) + .03) for t in (1, .66, .33, 0)], (u + nrm * PR.gauss(0, .3)).normalized(), w, cell, PLANTMID)
-    else:
-        card(q, [c + up * h * (t - .5) + nrm * (b * math.sin(math.pi * t) + .03) for t in (0, .5, 1)], (u + nrm * PR.gauss(0, .12) + up * PR.gauss(0, .15)).normalized(), w, cell, PLANTMID)
-
-
-def ivy(q, o, u, nrm, w, h, n, down=False, ls=.17, mats=(OLIVE, OLIVE, OLIVE, OCHRE)):
-    """Thuong xuan phu tuong: o goc, u huong ngang, nrm phap tuyen; down: ru tu tren xuong."""
-    o, u, nrm = V3(o), V3(u), V3(nrm)
-    for i in range(n):
-        x, L = w * (i + PR.random()) / n, h * PR.uniform(.35, 1)
-        if down:
-            hh = min(L, 1.9)
-            creeper(q, o + u * x + V3((0, 0, h + .1)), u, nrm, max(.35, hh * .5), hh, "hang")
-            if L > 1.9: creeper(q, o + u * (x + PR.gauss(0, .1)) + V3((0, 0, h - hh * .8)), u, nrm, .7, min(1.6, L - 1.5), "hang")
-        else:
-            z = 0
-            while z < L:                       # dai hep, la to; tuong rong thi xen mang lon
-                if w > 2 and PR.random() < .5:
-                    s = min(L - z + .5, PR.uniform(1.3, 1.9))
-                    creeper(q, o + u * x + V3((0, 0, z + s * .42)), u, nrm, s, s, "ivy")
-                else:
-                    s = max(.9, min(L - z + .3, PR.uniform(1.3, 1.8)))
-                    k = s * .5
-                    creeper(q, o + u * max(k * .4, min(w - k * .4, x + PR.gauss(0, .15))) + V3((0, 0, z + s * .95)), u, nrm, k, s, "hang")
-                z += s * .6
 
 
 def hang(q, p, L, nrm=(0, -1, 0), ls=.16, mats=(OLIVE, OLIVE, OCHRE, AMBER)):
@@ -1978,7 +1947,7 @@ def foliage():
     clear(g)
     g.finish("GardenGrassFoliage", "Garden")
 
-    q = B()
+    q, w, wb = B(), B(), B()             # w: day leo tren tuong phai, wb: bui o chan tuong; ca hai di theo tuong
     for x, y, s in ((-39.6, 55.2, 1.45), (-40.6, 55.7, 1.3), (-38.7, 55.9, 1.0), (-38.9, 54.5, .9), (-32.2, 54.0, 1.0), (-30.6, 55.8, 1.4), (-29.2, 55.7, 1.3), (-33.0, 56.0, .9), (-37.9, 56.1, .75), (-42.4, 56.0, 1.3), (-43.0, 53.9, 1.2), (-29.8, 53.4, 1.0), (-34.3, 56.1, .6),
                     (-41.0, 53.4, .9), (-33.2, 52.4, .6), (-48, 56, 1.2)):
         bush(q, x, y, None, s, int(150 * s), random.choice(((AMBER, OCHRE, OCHRE), (AMBER, OCHRE, RUST), (OCHRE, OLIVE, AMBER))))
@@ -2007,8 +1976,8 @@ def foliage():
         if random.random() < .72: bush(q, x, y, None, s, int(72 * s), PR.choice(DUSK))
         else: fern(q, x, y, None, s * .85, PR.choice((DOCHRE, DRUST, DOLIVE, OLIVE)))
         n += 1
-    for x, y, s in ((-39.7, 71.4, 1.15), (-40.7, 71.9, 1.25), (-41.7, 71.6, 1.2), (-42.8, 72.1, 1.3), (-44.0, 71.8, 1.2), (-39.6, 70.7, .9), (-43.6, 78.2, 1.2), (-44.8, 77.7, 1.1), (-29.8, 70.0, 1.2), (-28.7, 70.3, 1.1), (-31.2, 70.0, .9), (-28.6, 65.0, 1.0), (-28.4, 77.6, 1.2), (-28.1, 75.6, 1.0), (-28.3, 79.8, 1.0), (-28.4, 83, 1.0), (-28.3, 89.4, 1.0)):
-        bush(q, x, y, None, s, int(120 * s), PR.choice(DUSK))
+    for x, y, s in ((-39.7, 71.4, 1.15), (-40.7, 71.9, 1.25), (-41.7, 71.6, 1.2), (-42.8, 72.1, 1.3), (-44.0, 71.8, 1.2), (-39.6, 70.7, .9), (-43.6, 78.2, 1.2), (-44.8, 77.7, 1.1), (-29.8, 70.0, 1.2), (-28.7, 70.3, 1.1), (-31.2, 70.0, .9), (-28.6, 65.0, 1.0), (-28.6, 78.55, 1.2), (-28.1, 75.6, 1.0), (-28.3, 79.8, 1.0), (-28.4, 83, 1.0), (-28.3, 89.4, 1.0)):
+        bush(wb if x > -28.65 else q, x, y, None, s, int(120 * s), PR.choice(DUSK))
     for x, y, s in ((-39.5, 62.6, 1.2), (-40.6, 63.0, 1.3), (-41.6, 64.2, 1.3), (-38.75, 63.5, 1.0), (-38.15, 64.0, .75), (-38.95, 64.4, 1.0), (-40.3, 64.6, 1.2), (-38.05, 63.3, .95), (-38.5, 62.9, .85), (-39.3, 63.9, 1.35),
                     (-32.9, 69.9, .85), (-29.6, 63.6, 1.0), (-28.6, 62.6, 1.1)):      # khoi bui day toi ben trai dau loi (anh b)
         bush(q, x, y, None, s, int(125 * s), random.choice(((OLIVE, DOLIVE, DOCHRE), (DOLIVE, OCHRE, DOLIVE), (DOLIVE, DOLIVE, DOCHRE))))
@@ -2029,10 +1998,10 @@ def foliage():
     ivy(q, (-53, 57.15, GZ + 3.0), X, N_, 7.5, 3.1, 9, True)
     ivy(q, (-29.3, 57.05, GZ), X, N_, 1.0, 4.2, 8)
     ivy(q, (-38.0, fy - .2, 4.6), X, N_, 4.0, 1.7, 7, True)
-    ivy(q, (WX - .85, 78.6, GZ), (0, 1, 0), (-1, 0, 0), 3.2, 6.0, 8)
-    ivy(q, (WX - .95, 78.4, GZ + 3.6), (0, 1, 0), (-1, 0, 0), 3.3, 3.3, 7, True)
+    ivy(w, (WX - .85, 78.6, GZ), (0, 1, 0), (-1, 0, 0), 3.2, 6.0, 8)
+    ivy(w, (WX - .95, 78.4, GZ + 3.6), (0, 1, 0), (-1, 0, 0), 3.3, 3.3, 7, True)
     for y0, h in ((64, 1.5), (65, 2.1), (70, 2.0), (71, 1.25), (72, 1.25), (73, 1.4), (75, 2.1)):     # chi cac mang tuong con dung
-        ivy(q, (WX - .85, y0, GZ), (0, 1, 0), (-1, 0, 0), .8, h, 2)
+        ivy(w, (WX - .85, y0, GZ), (0, 1, 0), (-1, 0, 0), .8, h, 2)
     # day buong tu go cong, vom va mai tuong trai
     for k in range(9):
         hang(q, (random.uniform(-40.2, -38.3) if k < 6 else random.uniform(-33.8, -32.0), 56.02, GZ + 8.7 - PR.uniform(0, .5)), random.uniform(.8, 4.6))
@@ -2046,9 +2015,79 @@ def foliage():
         hang(q, (random.uniform(-52, -40.4), 56.9, GZ + 6.3), random.uniform(1.0, 3.4))
     for _ in range(7):
         y = random.uniform(78.5, 83)
-        hang(q, (WX - 1.12, y, GZ + 6.85), random.uniform(1.0, 3.6), (-1, 0, 0))
+        hang(w, (WX - 1.12, y, GZ + 6.85), random.uniform(1.0, 3.6), (-1, 0, 0))
     clear(q)
-    q.finish("GardenFoliage", "Garden")
+    q.finish("GardenFoliage", "Garden"); w.finish("GardenWallsRightIvyFoliage", "Garden"); wb.finish("GardenWallsRightBushFoliage", "Garden")
+
+
+def drape(o, walls):
+    """Day leo ap theo mat da that: chia nho tung tam, dat truoc mat tru op thay vi chim trong do; bo tam dung giua troi vi tuong o do da do."""
+    from mathutils.bvhtree import BVHTree
+    V, F = [], []
+    for a in walls:
+        k = len(V)
+        V += [v.co[:] for v in a.data.vertices]; F += [[k + i for i in p.vertices] for p in a.data.polygons]
+    bvh = BVHTree.FromPolygons(V, F)
+    face = lambda p: bvh.ray_cast(V3((WX - 1.45, p.y, p.z)), V3((1, 0, 0)), 2.6)[0]
+    me, cards = o.data, []
+    uv = me.uv_layers[0].data
+    for f in me.polygons:                                        # gom cac doan noi tiep thanh tam
+        P, U = [me.vertices[i].co.copy() for i in f.vertices], [uv[i].uv.copy() for i in f.loop_indices]
+        if cards and (P[0] - cards[-1][0][-1][0]).length < 1e-5 and (P[1] - cards[-1][0][-1][1]).length < 1e-5:
+            cards[-1][0].append((P[3], P[2])); cards[-1][1].append((U[3], U[2]))
+        else: cards.append(([(P[0], P[1]), (P[3], P[2])], [(U[0], U[1]), (U[3], U[2])], f.material_index))
+    v, fs, us, ms, drop = [], [], [], [], 0
+    for R, U, mt in cards:
+        nx, G_, bare = max(2, math.ceil((R[0][1] - R[0][0]).length / .22)), [], 0
+        rows = [(i, t) for i in range(len(R) - 1) for t in (0, .5)] + [(len(R) - 2, 1)]
+        for i, t in rows:
+            a, b_ = R[i][0].lerp(R[i + 1][0], t), R[i][1].lerp(R[i + 1][1], t)
+            ua, ub = U[i][0].lerp(U[i + 1][0], t), U[i][1].lerp(U[i + 1][1], t)
+            for j in range(nx + 1):
+                p = a.lerp(b_, j / nx); h = face(p)
+                if h is None: bare += 1
+                else: p.x = min(p.x, h.x - .04 - .35 * max(0, WX - .85 - p.x))
+                G_.append((p, ua.lerp(ub, j / nx)))
+        if bare > .34 * len(G_): drop += 1; continue
+        k, n = len(v), nx + 1
+        v += [p[:] for p, _ in G_]
+        for i in range(len(rows) - 1):
+            for j in range(nx):
+                c = [i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j]
+                if (G_[c[1]][0] - G_[c[0]][0]).cross(G_[c[3]][0] - G_[c[0]][0]).x > 0: c.reverse()      # mat phai quay ra san
+                fs.append([k + t for t in c]); ms.append(mt)
+                for t in c: us += G_[t][1][:]
+    mats, name = list(me.materials), me.name
+    new = bpy.data.meshes.new("drape")
+    new.from_pydata(v, [], fs)
+    for m in mats: new.materials.append(m)
+    new.polygons.foreach_set("material_index", ms)
+    new.uv_layers.new(name="UVMap").data.foreach_set("uv", us)
+    new.update()
+    o.data = new
+    bpy.data.meshes.remove(me); new.name = name
+    print("IVY tuong phai: %d tam, bo %d tam khong co da do" % (len(cards), drop))
+
+
+def wall_group():
+    """Tuong phai: gop moi manh da (tuong, cong vang, go chi, hai tuong) thanh MOT vat GardenWallsRight; day leo, den, bui sang la con cua no.
+    Keo GardenWallsRight la ca cum di theo. Sau do lui ca cum BACK met."""
+    o = scene.objects["GardenWallsRight"]
+    drape(scene.objects["GardenWallsRightIvyFoliage"], [o, scene.objects["GardenWallStubs"]])
+    parts = [scene.objects[n] for n in ("GardenWallStubs", "PortalGold", "PortalPlinths", "PortalStonework", "PortalMouldings", "PortalWarden", "PortalWarden.001")]
+    for p in parts:
+        if p.data.users > 1: p.data = p.data.copy()
+    with bpy.context.temp_override(active_object=o, object=o, selected_objects=[o] + parts, selected_editable_objects=[o] + parts):
+        bpy.ops.object.join()
+    c = V3((WX, 79.0, GZ))                                       # tam xoay, keo: chan tuong
+    o.data.transform(Matrix.Translation(-c)); o.location = c
+    bpy.context.view_layer.update()
+    for n in ("GardenWallsRightIvyFoliage", "GardenWallsRightBushFoliage", "FogVolumeRaysPortalDust", "PortalGlow", "PortalGlowArch", "PortalGlowLow", "WallFill"):
+        k = scene.objects[n]
+        k.parent, k.matrix_parent_inverse = o, o.matrix_world.inverted()
+        k.hide_select = k.type == "MESH"                         # bam trung day leo hay bui sang thi van chon buc tuong
+    o.location.x += BACK
+    bpy.context.view_layer.update()
 
 
 def build():
@@ -2071,5 +2110,8 @@ def build():
     foliage(); lap("foliage")
     if "litter" not in skip: litter.litter()
     lap("litter")
+    wall_group()
+    from zones import yard
+    yard.yard(); lap("yard")
     for o in C["Garden"].objects:
         print("  tris", o.name, sum(len(p.vertices) - 2 for p in o.data.polygons))

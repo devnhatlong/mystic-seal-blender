@@ -31,11 +31,13 @@ if a.glb or (full and not (a.render or a.check or a.out)):
     import leaf_sides
     leaf_sides.two_sided()
     for o in scene.objects:
+        o.hide_select = False
         o.select_set(o.type in {"MESH", "EMPTY"} and "FogVolume" not in o.name)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "public", "models", "seal_path.glb"), export_format="GLB", use_selection=True, export_image_format="JPEG", export_animations=False)
 if a.check:
     import walk
     walk.check(a.zones.split(",") if a.zones else None)
+    if not a.zones or "terrace" in a.zones: walk.sealed()
 if a.render:  # khoa de moi luc chi mot Blender dung GPU
     import shots, tempfile, atexit
     lock = os.path.join(tempfile.gettempdir(), "seal_gpu.lock")

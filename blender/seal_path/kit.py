@@ -584,6 +584,38 @@ def bush(q, x, y, z=None, s=1.0, n=70, mats=None):
     sprays(q, c, k - k * 2 // 3, s * .8, f, mt, (.15, .5), 1.0)
 
 
+def creeper(q, c, u, nrm, w, h, cell):
+    """Mot mang day leo ap tuong, hoi phong ra giua; c: tam."""
+    c, up = Vector(c), Vector((0, 0, 1))
+    b = PR.uniform(.06, .16)
+    if cell == "hang":
+        card(q, [c - up * h * t + nrm * (b * math.sin(math.pi * min(1, t + .15)) + .03) for t in (1, .66, .33, 0)], (u + nrm * PR.gauss(0, .3)).normalized(), w, cell, PLANTMID)
+    else:
+        card(q, [c + up * h * (t - .5) + nrm * (b * math.sin(math.pi * t) + .03) for t in (0, .5, 1)], (u + nrm * PR.gauss(0, .12) + up * PR.gauss(0, .15)).normalized(), w, cell, PLANTMID)
+
+
+def ivy(q, o, u, nrm, w, h, n, down=False, ls=.17, mats=(OLIVE, OLIVE, OLIVE, OCHRE)):
+    """Thuong xuan phu tuong: o goc, u huong ngang, nrm phap tuyen; down: ru tu tren xuong."""
+    o, u, nrm = Vector(o), Vector(u), Vector(nrm)
+    for i in range(n):
+        x, L = w * (i + PR.random()) / n, h * PR.uniform(.35, 1)
+        if down:
+            hh = min(L, 1.9)
+            creeper(q, o + u * x + Vector((0, 0, h + .1)), u, nrm, max(.35, hh * .5), hh, "hang")
+            if L > 1.9: creeper(q, o + u * (x + PR.gauss(0, .1)) + Vector((0, 0, h - hh * .8)), u, nrm, .7, min(1.6, L - 1.5), "hang")
+        else:
+            z = 0
+            while z < L:                       # dai hep, la to; tuong rong thi xen mang lon
+                if w > 2 and PR.random() < .5:
+                    s = min(L - z + .5, PR.uniform(1.3, 1.9))
+                    creeper(q, o + u * x + Vector((0, 0, z + s * .42)), u, nrm, s, s, "ivy")
+                else:
+                    s = max(.9, min(L - z + .3, PR.uniform(1.3, 1.8)))
+                    k = s * .5
+                    creeper(q, o + u * max(k * .4, min(w - k * .4, x + PR.gauss(0, .15))) + Vector((0, 0, z + s * .95)), u, nrm, k, s, "hang")
+                z += s * .6
+
+
 def plant_prune():
     """Don co sau khi dung xong moi khu: bo tam co bi van, da de len; ha tam co lo lung xuong mat do gan nhat."""
     ids = {M[i].name for i in (PLANT, PLANTMID, PLANTDARK)}
@@ -654,7 +686,10 @@ def plant_normals():
         me.polygons.foreach_get("material_index", mi); me.polygons.foreach_get("loop_total", cnt); me.polygons.foreach_get("normal", nr)
         nr = nr.reshape(-1, 3)
         k = np.isin(mi, slot)
-        nr[k] = nr[k] * np.where(nr[k][:, 2:] < 0, -1, 1) * .45 + (0, 0, .8)
+        if "Ivy" in me.name:         # day leo ap tuong: giu huong mat tuong, khong lat, de sang toi theo tuong va khong co vet cat ngang
+            nr[k] = nr[k] * .9 + (0, 0, .25)
+        else:
+            nr[k] = nr[k] * np.where(nr[k][:, 2:] < 0, -1, 1) * .45 + (0, 0, .8)
         nr[k] /= np.linalg.norm(nr[k], axis=1)[:, None]
         me.normals_split_custom_set(np.repeat(nr, cnt, 0).tolist())
         done += 1
