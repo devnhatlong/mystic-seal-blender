@@ -1,0 +1,15 @@
+# Blender: ban sao luu tu dong
+*.blend[0-9]*
+# Texture do build_map.py tao lai, da dong goi san trong .blend va .glb
+blender/textures/
+
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+blender/seal_path/textures/
+__pycache__/
+# Anh chup man hinh tham khao tu game khac: chi dung noi bo
+pic/
