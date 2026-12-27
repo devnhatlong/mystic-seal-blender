@@ -10,6 +10,10 @@ def render(which, pct, samples, out):
         x = [int(k) for k in p.split("-")]
         ids += range(x[0], x[-1] + 1)
     s.render.resolution_percentage, s.eevee.taa_render_samples = int(pct), int(samples)
+    if "PreviewPlayer" in s.objects:                 # anh tinh: an nhan vat di thu, co khong re
+        p = s.objects["PreviewPlayer"]
+        p.hide_render, s["Gat co"] = True, 0.
+        s.update_tag(); s.frame_set(1)
     for i in ids:
         t = time.time()
         for n, d in (("DoorL", 1), ("DoorR", -1)):

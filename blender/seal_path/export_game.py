@@ -16,7 +16,7 @@ THIN = .30  # bo bot 30% la/ngon co (manh 1-2 mat)
 
 
 def tris():
-    return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == "MESH" and "FogVolume" not in o.name)
+    return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == "MESH" and not any(k in o.name for k in ("FogVolume", "Preview")))
 
 
 # ---------------------------------------------------------------- 1. vat chan: loang tu diem xuat phat
@@ -25,7 +25,7 @@ SHUT = [(-10.4, -.2, -1), (-10.4, 13.15, -1), (-10.4, 13.15, 14), (-10.4, -.2, 1
 
 
 def blockers():
-    hide = [o for o in sc.objects if any(k in o.name for k in ("FogVolume", "Ember", "Foliage", "Rift", "Vista", "Seal Ring", "BridgeRopes"))]  # day thung manh: khong tinh la tuong
+    hide = [o for o in sc.objects if any(k in o.name for k in ("FogVolume", "Preview", "Ember", "Foliage", "Rift", "Vista", "Seal Ring", "BridgeRopes"))]  # day thung manh: khong tinh la tuong
     for o in hide: o.hide_viewport = True
     me = bpy.data.meshes.new("Shut"); me.from_pydata(SHUT, [], [(0, 1, 2, 3)])
     shut = bpy.data.objects.new("Shut", me); sc.collection.objects.link(shut)
@@ -141,7 +141,7 @@ export([block], "seal_path_blockers.glb", export_materials="NONE", export_normal
 bpy.data.objects.remove(block)
 n0, r, done = tris(), random.Random(1), set()
 for o in list(sc.objects):
-    if o.type != "MESH" or "FogVolume" in o.name or o.data.name in done: continue
+    if o.type != "MESH" or any(k in o.name for k in ("FogVolume", "Preview")) or o.data.name in done: continue
     done.add(o.data.name)
     k = RATIO.get(o.name)
     if any(m and m.name.startswith(("Plant", "Ember")) for m in o.data.materials):
@@ -157,7 +157,7 @@ for o in list(sc.objects):
 print("TRIS %d -> %d" % (n0, tris()))
 if walk.check(): sys.exit("Giam luoi lam hong duong di")
 leaf_sides.two_sided()
-export([o for o in sc.objects if o.type in {"MESH", "EMPTY"} and "FogVolume" not in o.name], "seal_path_web.glb",
+export([o for o in sc.objects if o.type in {"MESH", "EMPTY"} and not any(k in o.name for k in ("FogVolume", "Preview"))], "seal_path_web.glb",
        export_image_format="WEBP", export_image_quality=82, export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
        export_draco_position_quantization=16, export_draco_normal_quantization=9, export_draco_texcoord_quantization=13)
 print("GAME DONE %.1fs" % (time.time() - t0))

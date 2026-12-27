@@ -10,7 +10,7 @@ PATH = {"chapel": [(0, -20), (0, .8)], "terrace": [(0, .8), (0, 8.6), (0, 13.6),
 def check(zones=None):
     dg = bpy.context.evaluated_depsgraph_get()
     sc, bad, z = bpy.context.scene, 0, None
-    fx = [o for o in sc.objects if o.name.startswith(("FogVolume", "Ember")) or ("Foliage" in o.name and "Turf" not in o.name)]  # co la di xuyen qua duoc
+    fx = [o for o in sc.objects if o.name.startswith(("FogVolume", "Ember", "Preview")) or ("Foliage" in o.name and "Turf" not in o.name)]  # co la di xuyen qua duoc
     for o in fx: o.hide_viewport = True
     dg.update()
     for zone, pts in PATH.items():
@@ -49,7 +49,7 @@ def sealed():
     Hai dieu kien: khong luoi nao loang toi x < -11.6, va dinh tuong cao hon cho dung cao nhat gan tuong it nhat mot cu nhay + .2 m
     (dieu kien sau bat ca cu nhay xa ma luoi khong thu)."""
     sc, UP, XW = bpy.context.scene, 1.15, -10.4
-    fx = [o for o in sc.objects if o.name.startswith(("FogVolume", "Ember")) or ("Foliage" in o.name and "Turf" not in o.name)]
+    fx = [o for o in sc.objects if o.name.startswith(("FogVolume", "Ember", "Preview")) or ("Foliage" in o.name and "Turf" not in o.name)]
     for o in fx: o.hide_viewport = True
     dg = bpy.context.evaluated_depsgraph_get(); dg.update()
     ray = lambda p, d, L: sc.ray_cast(dg, Vector(p), Vector(d), distance=L)

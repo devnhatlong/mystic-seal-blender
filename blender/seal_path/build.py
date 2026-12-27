@@ -22,6 +22,9 @@ for z in (a.zones.split(",") if a.zones else ALL):
         print("ZONE %s objects=%d tris=%d %.1fs" % (z, len(new), sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in new), time.time() - t0))
 plant_prune()
 plant_normals()
+if full:
+    import wind
+    wind.apply()                          # do mem cua co cay, nut gio, nhan vat di thu
 scene["doors_open"] = 1
 if a.out or not (a.render or a.check):
     out = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "blender", "seal_path.blend")
@@ -32,7 +35,7 @@ if a.glb or (full and not (a.render or a.check or a.out)):
     leaf_sides.two_sided()
     for o in scene.objects:
         o.hide_select = False
-        o.select_set(o.type in {"MESH", "EMPTY"} and "FogVolume" not in o.name)
+        o.select_set(o.type in {"MESH", "EMPTY"} and not any(k in o.name for k in ("FogVolume", "Preview")))
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "public", "models", "seal_path.glb"), export_format="GLB", use_selection=True, export_image_format="JPEG", export_animations=False)
 if a.check:
     import walk

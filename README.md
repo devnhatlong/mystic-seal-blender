@@ -20,7 +20,7 @@ Sảnh nhà nguyện → sân vỡ → mỏm ván → cầu gỗ → lối đổ
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `blender/seal_path.blend` | Map gốc, có 23 camera: `Cam_01`..`Cam_16` theo thứ tự đường đi, `Cam_17`..`Cam_23` quanh sân ấn và tượng |
+| `blender/seal_path.blend` | Map gốc, có 23 camera: `Cam_01`..`Cam_16` theo thứ tự đường đi, `Cam_17`..`Cam_23` quanh sân ấn và tượng, `Cam_24` đi theo sau nhân vật thử để xem gió và cỏ rẽ |
 | `public/models/seal_path_web.glb` | **Bản dùng trong game**: đã giảm lưới, nén Draco, ảnh WebP (Three.js cần `DRACOLoader`; WebP đọc được sẵn). Cửa là 2 object `DoorL`, `DoorR`, gốc xoay ở bản lề |
 | `public/models/seal_path_blockers.glb` | Tường và sàn vô hình chặn rơi vực, kèm mặt chắn trong tường bên trái sân vỡ: chỉ dùng để va chạm, không hiển thị |
 | `public/models/seal_path.glb` | Bản đầy đủ, chưa nén |
@@ -31,6 +31,8 @@ Sảnh nhà nguyện → sân vỡ → mỏm ván → cầu gỗ → lối đổ
 | `blender/seal_path/plants_atlas.py` | Vẽ ảnh lá, cỏ, dương xỉ `plants/atlas.png` cho cây cỏ. Chỉ cần chạy lại khi muốn đổi hình lá: `python blender/seal_path/plants_atlas.py` (cần `numpy`, `scipy`, `Pillow`) |
 | `blender/seal_path/litter_atlas.py` | Vẽ ảnh lá rụng, hoa `plants/litter.png`, chạy giống `plants_atlas.py` |
 | `blender/seal_path/leaf_sides.py` | Tự chạy khi xuất `.glb`: thêm mặt sau cho lá cỏ để không bị đen trong game |
+| `blender/seal_path/wind.py` | Gió: độ mềm của từng đỉnh cỏ cây và nút `SealWind` làm chúng đung đưa, rẽ ra khi nhân vật đi qua |
+| `blender/seal_path/preview.py` | Nhân vật đi thử `PreviewPlayer` và `Cam_24`. Chỉ để xem trong Blender, không xuất vào file game |
 | `renders/seal_path/` | Ảnh render 23 góc |
 
 ```powershell
@@ -43,6 +45,27 @@ Sảnh nhà nguyện → sân vỡ → mỏm ván → cầu gỗ → lối đổ
 `build.py` **ghi đè** `seal_path.blend` và `seal_path.glb`. Sau đó chạy `export_game.py` để cập nhật 2 file dùng trong game.
 
 **Kéo tường cổng vàng:** tường, cổng, gờ chạm và hai tượng canh là một vật `GardenWallsRight`; dây leo, đèn và bụi sáng là con của nó nên đi theo. Trong Blender: bấm vào tường, nhấn `G` rồi `X`, di chuột, bấm trái để đặt. Lưu lại rồi chạy `export_game.py`. Muốn giữ cả khi chạy lại `build.py` thì sửa `BACK` trong `zones/garden.py`.
+
+**Gió và cỏ rẽ (trong Blender):** nhấn `Numpad 0` để nhìn qua `Cam_24`, nhấn `Z` chọn **Rendered**, rồi nhấn `Space` để phát. Nhân vật đi thử `PreviewPlayer` tự đi một vòng 40 giây qua đám cỏ. Khi đang dừng, kéo nhân vật bằng `G` thì cỏ rẽ theo ngay.
+
+Chỉnh ở khung **Properties**, thẻ **Scene**, mục **Custom Properties**: `Suc gio` (0 = lặng gió, 1 = mặc định, 2 = gió lớn) và `Gat co` (0 = cỏ không rẽ). Nếu phát bị giật, bấm biểu tượng con mắt để ẩn các vật `FogVolume`. Xóa nhân vật thử thì gió vẫn thổi, chỉ mất phần cỏ rẽ.
+
+Video xem nhanh: `renders/seal_path/gio_va_co_re.mp4`.
+
+**Gió trong game:** chuyển động không nằm sẵn trong `.glb`, game phải tự tính trong vertex shader. Mỗi đỉnh cỏ cây đã có dữ liệu ở `TEXCOORD_1` = `(s, q)` (glTF lật trục dọc nên phải tính `q = 1 - v`):
+
+| Giá trị | Ý nghĩa |
+| --- | --- |
+| `s` (= u) | Biên độ đung đưa, mét. Gốc bằng 0 |
+| `q > 0` | Phần ngọn cỏ, bụi bị nhân vật gạt, mét |
+| `q = 0` | Dây leo, cờ: đung đưa nhưng không bị gạt |
+| `q < 0` | Cây lớn: đung đưa chậm, cả tán đi cùng nhau |
+
+Riêng cỏ và dương xỉ có thêm `TEXCOORD_2`: độ lệch ngang từ gốc khóm tới đỉnh, nên gốc = đỉnh **trừ** độ lệch. Trong glTF: `gốc.x = x - u`, `gốc.z = z + (1 - v)`. Tính hướng rẽ từ gốc khóm thì cả khóm ngả về một phía, không bị kéo giãn.
+
+Mọi phép tính dùng tọa độ thế giới (sau `modelMatrix`), vì vài cây được xoay riêng. Đổi trục: Blender `(x, y, z)` thành glTF `(x, z, -y)`.
+
+Công thức nằm trong hàm `group()` của `wind.py`.
 
 ## Lệnh cho map 1
 
