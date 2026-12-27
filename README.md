@@ -44,6 +44,8 @@ Sảnh nhà nguyện → sân vỡ → mỏm ván → cầu gỗ → lối đổ
 
 `build.py` **ghi đè** `seal_path.blend` và `seal_path.glb`. Sau đó chạy `export_game.py` để cập nhật 2 file dùng trong game.
 
+**Bản Unreal** nằm ở project riêng `../MysticSealUE`. Sửa map xong, lưu `.blend` rồi chạy `MysticSealUE/Scripts/cap_nhat_map.ps1`; lệnh này tự xuất `seal_path.glb` và `seal_path_blockers.glb` từ chính file `.blend` đó.
+
 **Kéo tường cổng vàng:** tường, cổng, gờ chạm và hai tượng canh là một vật `GardenWallsRight`; dây leo, đèn và bụi sáng là con của nó nên đi theo. Trong Blender: bấm vào tường, nhấn `G` rồi `X`, di chuột, bấm trái để đặt. Lưu lại rồi chạy `export_game.py`. Muốn giữ cả khi chạy lại `build.py` thì sửa `BACK` trong `zones/garden.py`.
 
 **Gió và cỏ rẽ (trong Blender):** nhấn `Numpad 0` để nhìn qua `Cam_24`, nhấn `Z` chọn **Rendered**, rồi nhấn `Space` để phát. Nhân vật đi thử `PreviewPlayer` tự đi một vòng 40 giây qua đám cỏ. Khi đang dừng, kéo nhân vật bằng `G` thì cỏ rẽ theo ngay.

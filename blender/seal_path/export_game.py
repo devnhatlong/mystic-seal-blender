@@ -1,7 +1,8 @@
 """Tao ban nhe cho game tu seal_path.blend:
   public/models/seal_path_web.glb        hinh anh, da giam luoi va nen Draco (trinh duyet can DRACOLoader)
   public/models/seal_path_blockers.glb   tuong VO HINH chan mep vuc (chi dung de va cham, dung hien thi)
-blender -b --factory-startup blender/seal_path.blend --python blender/seal_path/export_game.py"""
+blender -b --factory-startup blender/seal_path.blend --python blender/seal_path/export_game.py
+Them "-- --tuong" o cuoi de chi xuat tuong chan (ban Unreal dung cach nay)."""
 import bpy, bmesh, os, sys, random, time
 from collections import deque
 from mathutils import Vector
@@ -135,9 +136,11 @@ def weld(me):
     bm.to_mesh(me); bm.free()
 
 
+for o in bpy.context.view_layer.objects: o.hide_set(False); o.hide_viewport = False   # vat dang an tam (phim H) van la mot phan cua map
 block, _ = blockers()
 if walk.check() or walk.sealed(): sys.exit("Duong di bi chan, hoac loi trai san truoc bi ho")
 export([block], "seal_path_blockers.glb", export_materials="NONE", export_normals=False, export_texcoords=False)
+if "--tuong" in sys.argv: sys.exit()
 bpy.data.objects.remove(block)
 n0, r, done = tris(), random.Random(1), set()
 for o in list(sc.objects):

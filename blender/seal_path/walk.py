@@ -37,7 +37,7 @@ def check(zones=None):
                     hit, l, _, _, o, _ = sc.ray_cast(dg, Vector((*q, z + .45)), Vector((0, 0, 1)), distance=1.4)
                     f, l2, _, _, o2, _ = sc.ray_cast(dg, Vector((*q, z + .9)), Vector((*d, 0)), distance=.2)
                     o_ = o if hit else o2 if f else None
-                    if o_ and not any(k in o_.name for k in ("Foliage", "Grass", "Leaf")):
+                    if o_ and not any(k in o_.name for k in ("Foliage",)):
                         print("WALK %s BLOCKED at (%.1f, %.1f) by %s" % (zone, *q, o_.name)); bad += 1
     for o in fx: o.hide_viewport = False
     print("WALK RESULT:", "OK" if not bad else "%d problems" % bad)
