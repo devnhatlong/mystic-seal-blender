@@ -24,13 +24,15 @@ Sảnh nhà nguyện → sân vỡ → mỏm ván → cầu gỗ → lối đổ
 | `public/models/seal_path_web.glb` | **Bản dùng trong game**: đã giảm lưới, nén Draco, ảnh WebP (Three.js cần `DRACOLoader`; WebP đọc được sẵn). Cửa là 2 object `DoorL`, `DoorR`, gốc xoay ở bản lề |
 | `public/models/seal_path_blockers.glb` | Tường và sàn vô hình chặn rơi vực, kèm mặt chắn trong tường bên trái sân vỡ: chỉ dùng để va chạm, không hiển thị |
 | `public/models/seal_path.glb` | Bản đầy đủ, chưa nén |
-| `blender/seal_path/zones/` | Code từng khu: chapel, terrace, crossing, garden, vista. Khu tượng tách riêng: `arena.py` (sân tròn), `statue.py` (tượng, bệ), `litter.py` (lá rụng, bụi hoa), `yard.py` (phần sân mới khi tường phải lùi ra) |
+| `public/models/seal_path_va_cham.glb` | Hình va chạm của đá cho Unreal: khối góc phẳng trước khi mài cạnh. Vật nào bạn sửa lưới bằng tay thì không dùng hình này nữa, mà va chạm theo đúng hình mới |
+| `blender/seal_path/zones/` | Code từng khu: chapel, terrace, crossing, garden, vista. Sân đá cũ trước nhà nguyện tách riêng: `court.py` (đá vỡ, lớp đất, mặt bậc thang). Khu tượng tách riêng: `arena.py` (sân tròn), `statue.py` (tượng, bệ), `litter.py` (lá rụng, bụi hoa), `yard.py` (phần sân mới khi tường phải lùi ra) |
 | `blender/seal_path/world.py` | Địa hình, trời, sương, ánh sáng, camera |
 | `blender/seal_path/walk.py` | Kiểm tra đường đi: lộ trình chính phải thông, và lối bên trái sân vỡ phải bít kín để người chơi chỉ đi bằng cầu gỗ. Tự chạy khi xuất file game |
 | `blender/seal_path/kit.py` | Bộ dựng hình và vật liệu dùng chung |
 | `blender/seal_path/plants_atlas.py` | Vẽ ảnh lá, cỏ, dương xỉ `plants/atlas.png` cho cây cỏ. Chỉ cần chạy lại khi muốn đổi hình lá: `python blender/seal_path/plants_atlas.py` (cần `numpy`, `scipy`, `Pillow`) |
 | `blender/seal_path/litter_atlas.py` | Vẽ ảnh lá rụng, hoa `plants/litter.png`, chạy giống `plants_atlas.py` |
-| `blender/seal_path/leaf_sides.py` | Tự chạy khi xuất `.glb`: thêm mặt sau cho lá cỏ để không bị đen trong game |
+| `blender/seal_path/natural.py` | Tự chạy khi dựng map: `stones()` mài tròn, làm mẻ cạnh đá và phiến đá; `grass()` biến mỗi tấm cỏ phẳng thành một khóm nhiều cánh cong xòe mọi hướng |
+| `blender/seal_path/leaf_sides.py` | Tự chạy khi xuất `.glb`: thêm mặt sau cho lá cỏ để không bị đen trong game. Bản cho Unreal bỏ qua cỏ có gió, vì vật liệu `M_CoCay` tự vẽ hai mặt |
 | `blender/seal_path/wind.py` | Gió: độ mềm của từng đỉnh cỏ cây và nút `SealWind` làm chúng đung đưa, rẽ ra khi nhân vật đi qua |
 | `blender/seal_path/preview.py` | Nhân vật đi thử `PreviewPlayer` và `Cam_24`. Chỉ để xem trong Blender, không xuất vào file game |
 | `renders/seal_path/` | Ảnh render 23 góc |

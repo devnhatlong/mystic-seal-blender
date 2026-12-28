@@ -64,21 +64,13 @@ def firm(x, y):
     return True
 
 
-# goc cac hop chua moi vi tri mat nguoi choi / camera co the dung: san, thuong, cau, vuon
-EYES = np.array([(x, y, z) for x0, x1, y0, y1, za in ((-41.4, -14.5, .4, 17, -1.0), (-16, 16, -1, 13, .5), (-38, -34, 15, 42, -1.7), (-58, -28, 41, 104, -.7))
-                 for x in (x0, x1) for y in (y0, y1) for z in (za, 4.6)])
-
-
 def fin(q, name, buried=True):
-    """finish() sau khi bo mat khong noi nao tren loi di nhin thay (mat day, mat lung, mat chon trong dat)."""
+    """finish() sau khi bo mat chon trong dat. Mat quay lung ve loi di van giu: bo di thi bay ra phia sau se nhin lot vao ruot."""
     V = np.array(q.v)
     ln = np.array([len(f) for f in q.f])
     st = np.r_[0, np.cumsum(ln)[:-1]]
-    nx = np.arange(len(V)) + 1
-    nx[st + ln - 1] = st
-    n = np.add.reduceat(np.cross(V, V[nx]), st)
     c = np.add.reduceat(V, st) / ln[:, None]
-    keep = np.any(n @ EYES.T - (n * c).sum(1)[:, None] > -.01 * np.linalg.norm(n, axis=1)[:, None], axis=1)
+    keep = np.ones(len(ln), bool)
     if buried:
         for i in np.nonzero(keep)[0]:
             x, y, z = c[i]

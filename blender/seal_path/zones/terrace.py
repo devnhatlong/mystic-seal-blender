@@ -2,8 +2,10 @@
 LUU Y: hai tru cong dat o dau ngoai san go (y 16-17.4), khong phai y 11.6, vi chi o do moi khop anh 4, 5 va 7.
 Mui san sup la mot mat doc duy nhat, cao do lay tu dz(x, y), duong vien tu span(y).
 West_wall() bit loi di men mat nha nguyen sang phia tay: tu san nay chi di tiep duoc bang cau go (walk.sealed() kiem tra dieu do).
-done() bo cac mat khong diem nhin nao trong NEAR/FAR thay duoc: them loi di moi thi phai them diem nhin."""
+Mat san lat va mat bac thang nam o court.py. done() chi bo mat chim han duoi dat, giu du cac mat con lai: bay quanh map khong nhin lot vao ruot."""
 from kit import *
+from zones import court
+from zones.court import patch
 import bmesh
 
 DECK = 1.2                      # cao do mat san go
@@ -32,17 +34,18 @@ def tinted(name, src, col, tile):
     return add(name, m, tile)
 
 
-SLATE = tinted("TerraceSlate", PLAIN, (.56, .62, .80), 2.2)     # da phien sam, anh xanh tim
-DSL = tinted("TerraceDarkSlate", PLAIN, (.27, .30, .42), 2.2)   # da phien toi cua san gay
+SLATE = tinted("TerraceSlate", court.CBARE, (.62, .64, .66), 1.6)     # da phien sam, xam cu
+DSL = tinted("TerraceDarkSlate", court.CBARE, (.42, .44, .45), 1.6)   # da phien toi cua san gay
 AGED = tinted("TerraceAgedStone", PLAIN, (.50, .47, .43), 2.6)  # da am nau toi cua tru cong
 MOSS = tinted("TerraceMoss", GROUND, (.70, .82, .40), 1.6)
 PALE = add("PALEWOOD", material("TerracePaleWood", ramp(grain * .65 + fine * .35, (.07, .07, .084), (.45, .43, .45)), grain * .5 + fine * .2, 3, .78), 1.5)  # dam bac mau
-OLD = tinted("TerraceOldWood", PALE, (.25, .285, .39), 1.5)      # van cu, xam tim
+OLD = tinted("TerraceOldWood", PALE, (.27, .27, .25), 1.5)      # van cu, xam toi
 VINE = tinted("TerraceVine", PALE, (.70, .82, 1.0), 1.2)      # day gai xam xanh
 DEAD = tinted("TerraceDeadWood", PALE, (.60, .56, .52), 1.5)   # than cay chet
-for i_ in (MOSS, AGED, DEAD):
+for i_ in (MOSS, AGED, DEAD, SLATE, DSL):
     next(n for n in M[i_].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Roughness"].default_value = .8
-next(n for n in M[OLD].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Roughness"].default_value = .70
+p_ = next(n for n in M[OLD].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+p_.inputs["Roughness"].default_value, p_.inputs["Specular IOR Level"].default_value = .94, .15       # go muc, khong bong: bong len thi ca mui san hat anh troi tim
 
 
 # ------------------------------------------------------------------ hinh co ban rieng
@@ -221,69 +224,10 @@ def bare_tree(q, x, y, z, h, az):
 
 
 # ------------------------------------------------------------------ san va bac thang
-def patch(x, y):
-    """>0: vat co, <0: mat lat."""
-    return nz(x, y, 3, .42) - .10
-
-
-JOINT = []      # diem tren khe da: noi co va reu moc
-
-
-def cracked(q, poly, cuts):
-    """Chia tu giac thanh cac manh nut, moi manh la mot phien rieng."""
-    if cuts > 0:
-        a, b, c, d = [Vector(p) for p in poly]
-        if (b - a).length + (c - d).length < (c - b).length + (a - d).length:
-            a, b, c, d = b, c, d, a
-        e_, f = a.lerp(b, U(.3, .7)), d.lerp(c, U(.3, .7))
-        cracked(q, (a, e_, f, d), cuts - random.choice((1, 1, 2)))
-        cracked(q, (e_, b, c, f), cuts - random.choice((1, 1, 2)))
-        return
-    c = sum((Vector(p) for p in poly), Vector((0, 0))) / 4
-    k = random.randrange(4)
-    JOINT.append((Vector(poly[k]), Vector(poly[(k + 1) % 4])))
-    r = [(Vector(p) - c) for p in poly]
-    r = [p * max(.5, 1 - .028 / max(p.length, .05)) for p in r]
-    if abs(c.x) < 6 and c.y > 5.5 and random.random() < .4:     # goc me (gan camera anh 4)
-        i = random.randrange(4)
-        p, a, b = r[i], r[i - 1], r[(i + 1) % 4]
-        r[i:i + 1] = [p.lerp(a, U(.12, .4)), p.lerp(p * .75, U(.1, .5)), p.lerp(b, U(.12, .4))]
-    put(q, tilt(c.x, c.y, H(c.x, c.y) + U(.03, .07) - .25, G(0, .9), G(0, .9)), extrude, [tuple(p) for p in r], 0, .25, random.choice((PLAIN, SLATE, SLATE)))
-
-
-def court(q):
-    # mat lat nut vo: luoi lech, chia nho dan ve giua
-    st, nx, ny = .92, 28, 12
-    P = [[Vector((-13 + st * i + U(-.2, .2), .8 + .86 * j + (U(-.2, .2) if 0 < j < ny - 1 else 0))) for j in range(ny)] for i in range(nx)]
-    for i in range(nx - 1):
-        for j in range(ny - 1):
-            f = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]
-            c = sum(f, Vector((0, 0))) / 4
-            keep = .97 if abs(c.x) < 1.2 else .86 - .035 * abs(c.x)
-            if patch(c.x, c.y) > 0 and abs(c.x) > 1.0:
-                keep *= .12
-            if random.random() < keep:
-                cracked(q, f, 3 if abs(c.x) < 2.4 else random.choice((0, 1, 2)))
-    # day phien dai nam doc, nghieng va chong mep nhau ben phai (anh 4)
-    for k in range(5):
-        y = 3.6 + .55 * k + U(0, .4)
-        while y < 10.4 - .35 * k:
-            L, x = U(1.5, 2.9), 3.05 + .56 * k + .10 * (8 - y) + G(0, .05)
-            slab(q, x, y + L / 2, H(x, y) + .20 + .10 * k + U(-.05, .08), U(.44, .56), L - .05, .2, rz=G(-6, 3), tiltdeg=2.2, jitter=.03, mat=random.choice((SLATE, PLAIN, PLAIN)))
-            y += L * U(.85, 1)
-    for x, y, z, w, L, rz, rx, ry in ((3.3, 6.0, .42, .42, 2.6, -24, 5, 9), (4.4, 7.4, .72, .46, 2.9, 12, 7, -10), (5.2, 5.2, .75, .5, 2.4, -30, 9, 8), (2.75, 8.9, .34, .4, 2.0, 16, 4, 6),
-                                      (-3.5, 9.0, .32, .5, 2.4, 62, 3, 6), (-4.6, 8.2, .42, .55, 2.6, 78, 4, -5), (-3.0, 7.6, .26, .45, 1.9, 48, 3, 5), (-5.6, 6.4, .4, .5, 2.3, 30, 5, 6)):
-        put(q, tilt(x, y, z, rx, ry, rz), lambda b: slab(b, 0, 0, 0, w, L, .13, rz=0, tiltdeg=.5, jitter=.04, mat=random.choice((SLATE, OLD))))
-    for i in range(9):      # phien bet sat chan thang ben trai
-        px, py = -3.1 - .45 * i + G(0, .1), 9.9 - .16 * i
-        slab(q, px, py, H(px, py) + .14 + U(0, .12), 1.3, .66, .34, rz=G(14, 9), tiltdeg=3, jitter=.06, mat=SLATE)
-    for _ in range(150):    # soi vun nho gan camera
-        px, py = G(0, 2.6), U(6.2, 11)
-        slab(q, px, py, H(px, py) + U(.08, .13), U(.05, .16), U(.04, .12), U(.05, .09), tiltdeg=10, mat=random.choice((PLAIN, SLATE, PALE)))
-    for _ in range(70):     # manh vun nam bet
-        s = random.choice((-1, 1))
-        px, py = s * U(1.3, 7), U(2.2, 10.6)
-        slab(q, px, py, H(px, py) + U(.10, .2), U(.15, .5), U(.12, .4), U(.15, .3), tiltdeg=9, mat=random.choice((PLAIN, SLATE)))
+def skip(r, n, g=None):
+    """Cho bo so ngau nhien r nhay qua n so: phan do da dung lai theo cach khac, cac vat dung sau van nam dung cho cu."""
+    for _ in range(n): r.getrandbits(32)
+    k = r.getstate(); r.setstate((k[0], k[1], g))
 
 
 def stairs(q):
@@ -291,21 +235,8 @@ def stairs(q):
     for i in range(n):
         z1 = DECK * (i + 1) / n - (.015 if i == n - 1 else 0)
         y0 = Y0 + TREAD * i
-        q.box(0, (y0 + .05 + Y1) / 2, z1 - .3, w + .5, Y1 - y0 - .05, .26, PLAIN)
-        x = -STAIR - .05
-        while x < STAIR:
-            L = min(U(.65, 1.5), STAIR + .05 - x + .02)
-            if L < .3:
-                break
-            old = q.M
-            q.M = old @ tilt(x + L / 2, y0 + .19 + G(0, .018), z1 - .11, G(0, .8), G(0, .6), G(0, .8))
-            a, d = L / 2 - .012, .23
-            c = [(-a, -d + U(0, .05)), (a, -d + U(0, .05)), (a, d), (-a, d)]
-            if random.random() < .55:      # goc me
-                c = [(-a + U(.05, .25), -d), (a, -d), (a, d), (-a, d), (-a, -d + U(.05, .16))]
-            extrude(q, c, 0, .11, random.choice((PLAIN, SLATE, SLATE, DSL)))
-            q.M = old
-            x += L
+        q.box(0, (y0 + .05 + Y1) / 2, z1 - .3, w + .5, Y1 - y0 - .05, .26, SLATE)
+    skip(random, 19280)                      # san va mat bac thang: court.py
     # ma thang thap + be vuong co tam dau
     for s in (-1, 1):
         for a in range(6):
@@ -332,7 +263,8 @@ def pedestal(q, x, y, z, w, h, rz=0):
 # ------------------------------------------------------------------ san go gay
 def deck(q):
     # khoi da do phan trong + ranh toi duoi van
-    q.box(0, 13.35, -6, 6.9, 2.0, 7.05, STONE)
+    q.box(0, 13.7, -6, 6.9, 1.3, 7.05, STONE)
+    q.box(0, 12.72, -6, 6.9, .74, 6.75, STONE)      # duoi bac thang: thap hon mat bac, khong loi len giua cau thang
     q.box(0, 14.55, DECK - .12, 6.6, 3.2, .05, WOOD)
     y = Y1 - .03
     x, d = -3.35, .56      # hang phien da mep truoc
@@ -980,21 +912,15 @@ def plants(q):
             continue
         near = 1.6 < abs(x) < 5
         if abs(x) < 1.6 and y < 8:
-            if random.random() < .12:
-                grass(q, x, y, None, 7, .24)
+            if random.random() < .07:
+                grass(q, *court.free(x, y), None, 7, U(.14, .24))
             continue
         if patch(x, y) < 0 and random.random() < .90:
             continue
-        grass(q, x, y, None, 9, U(.5, .8) if near and random.random() < .5 else U(.28, .55))
-    near = [j for j in JOINT if abs(j[0].x) < 5.5 and j[0].y > 6]
-    for a, b in random.sample(near, min(150, len(near))):       # reu det bo doc khe da
-        c, d = a.lerp(b, U(.2, .8)), (b - a).normalized()
-        L, w, z = U(.12, .34), U(.05, .12), H(c.x, c.y)
-        rim = [c + d * L * math.cos(i * 1.047) * U(.7, 1.2) + Vector((-d.y, d.x)) * w * math.sin(i * 1.047) * U(.7, 1.3) for i in range(6)]
-        for i in range(6):
-            q.face([(*rim[i], z + .05), (*rim[(i + 1) % 6], z + .05), (*c, z + .10)], (0, 0, 1), MOSS)
-        if random.random() < .75:
-            grass(q, c.x, c.y, z + .02, 5, U(.10, .24), random.choice((None, OLIVE)))
+        grass(q, *court.free(x, y), None, 9, U(.5, .8) if near and random.random() < .5 else U(.28, .55))
+    for x, y in random.sample(court.GAP, min(190, len(court.GAP))):       # co non chen trong khe da
+        if abs(x) < 6.5 and (abs(x) > 1.0 or random.random() < .3):
+            grass(q, x + G(0, .02), y + G(0, .02), court.ground(x, y) - .01, 5, U(.08, .20), random.choice((None, None, OLIVE)))
     for _ in range(60):     # reu, co non trong khe van san
         x, y = U(-3, 3), U(13.0, 15.6)
         if abs(x) > .5:
@@ -1026,26 +952,13 @@ def plants(q):
         grass(q, x, U(13.2, 13.5) if x < 0 else U(13.4, 15.5), DECK, 6, .35)
 
 
-NEAR = [(x, y, z) for x in (-13, -6, 0, 6, 13) for y in (.8, 5, 10) for z in (1.6, 4.6)] + [(x, y, z) for x, y in ((0, 13.2), (2.6, 14.4), (-2.4, 14.8), (0, 17), (-2.6, 17.2), (.5, 20.6), (-4.6, 19.6),
-        (-7, 14.8), (-12, 14.8), (-16.5, 14.8)) for z in (2.6, 5.2)] + [(0, -3.4, 2.1), (0, -20, 2.2)]
-FAR = [(x, y, z) for x, y in ((-20, 9.5), (-30, 9.5), (-36, 14), (-36, 26), (-36, 41)) for z in (.4, 3)]     # xa: bo qua mat chi thay xien
-
-
 def done(q, name, smooth=True):
-    """Bo mat khong diem nhin nao tren lo trinh thay duoc (quay lung hoac chim duoi dat), roi lam muot canh tu."""
+    """Bo mat chim han duoi dat san, roi lam muot canh tu. Mat quay lung ve loi di van giu: bo di thi nhin tu phia khac se thay ruot rong."""
     V, n = np.array(q.v), np.array([len(f) for f in q.f])
     st = np.concatenate(([0], np.cumsum(n)[:-1]))
     fi = np.repeat(np.arange(len(n)), n)
     c = np.add.reduceat(V, st) / n[:, None]
-    nxt = np.arange(len(V)) + 1
-    nxt[st + n - 1] = st
-    W = V - c[fi]
-    N_ = np.add.reduceat(np.cross(W, W[nxt]), st)
-    N_ /= np.maximum(np.linalg.norm(N_, axis=1), 1e-9)[:, None]
-    see = np.zeros(len(n), bool)
-    for e_, k in [(e_, .05) for e_ in NEAR] + [(e_, .16) for e_ in FAR]:
-        d = np.array(e_) - c
-        see |= (N_ * d).sum(1) > k * np.linalg.norm(d, axis=1)
+    see = np.ones(len(n), bool)
     top = np.maximum.reduceat(V[:, 2], st)
     for i in np.nonzero(see & (top < .3))[0]:       # chim duoi mat dat san
         if edge(c[i, 0], c[i, 1]) < -1 and top[i] < H(c[i, 0], c[i, 1]) - .06:
@@ -1072,9 +985,10 @@ def done(q, name, smooth=True):
 
 
 def build():
-    JOINT.clear()
+    pr0 = PR.getstate()
+    court.build(STAIR, Y0, TREAD, DECK)
     q = B()
-    court(q); stairs(q)
+    stairs(q)
     done(q, "TerraceCourt")
     fo, tw = B(), B()
     q = B()
@@ -1108,6 +1022,8 @@ def build():
     tw.finish("TerraceTwigsFoliage", "Terrace")
     plants(fo)
     fo.finish("TerraceFoliage", "Terrace")
+    aside(77, lambda: court.leaves().finish("TerraceLitterFoliage", "Terrace"))
+    PR.setstate(pr0); skip(PR, 89242, 0.5183387961633492)      # cay co cac khu sau giu nguyen nhu truoc khi doi san
     # anh troi xanh lanh hat nguoc tu vuc: vien sang tren mat van va phien da (khong lam sang suong)
     l = light("TerraceSkyGlow", "AREA", (-1, 34, 17), 3000, (.55, .68, 1), 12, (0, 9, .5))
     l.data.volume_factor = 0

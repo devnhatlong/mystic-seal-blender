@@ -20,16 +20,25 @@ for z in (a.zones.split(",") if a.zones else ALL):
         importlib.import_module("zones." + z).build()
         new = [o for o in scene.objects if o not in n0 and o.type == "MESH"]
         print("ZONE %s objects=%d tris=%d %.1fs" % (z, len(new), sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in new), time.time() - t0))
+import natural
+natural.stones()                          # da tang, phien da: mai canh, me goc
 plant_prune()
 plant_normals()
+natural.grass()                           # tam co phang -> khom co nhieu canh cong
 if full:
     import wind
     wind.apply()                          # do mem cua co cay, nut gio, nhan vat di thu
+natural.danh_dau()
 scene["doors_open"] = 1
 if a.out or not (a.render or a.check):
     out = os.path.abspath(a.out) if a.out else os.path.join(ROOT, "blender", "seal_path.blend")
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=out, compress=True)
+    for i in range(6):                    # git, trinh diet virus dang doc file thi Windows khong cho ghi de: doi roi thu lai
+        try:
+            bpy.ops.wm.save_as_mainfile(filepath=out, compress=True); break
+        except RuntimeError as e:
+            if i == 5: raise
+            print("LUU chua duoc, thu lai:", e); time.sleep(5)
 if a.glb or (full and not (a.render or a.check or a.out)):
     import leaf_sides
     leaf_sides.two_sided()

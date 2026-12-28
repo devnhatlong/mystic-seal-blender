@@ -215,7 +215,7 @@ Bạn vừa làm tay hết một lượt. Mỗi lần sửa map trong Blender l�
    - Bấm vào vật đó trong **Outliner**, nhấn `Delete` rồi `Ctrl + S`.
 
    Lệnh sẽ đưa bản mới từ Blender sang, để cả hai thì có hai tượng chồng nhau.
-3. **Đóng Unreal.**
+3. **Đóng Unreal.** Đừng mở lại cho tới khi lệnh ở bước sau báo `XONG`. Mở giữa chừng thì cỏ hiện thành tấm trắng, đá hiện ô ca rô.
 4. Nhấn phím `Windows`, gõ `PowerShell`, nhấn `Enter`. Chép lệnh dưới đây, bấm chuột phải vào cửa sổ vừa mở để dán, rồi nhấn `Enter`. Chờ khoảng 2–3 phút, tới khi thấy dòng `XONG`:
 
 ```powershell

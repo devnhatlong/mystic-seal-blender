@@ -4,10 +4,16 @@ import bpy
 import numpy as np
 
 
-def two_sided(gap=.001):
+def two_sided(gap=.001, wind=True):
+    """wind=False: bo qua vat lieu chi dung cho cay co gio (vat lieu gio ben Unreal tu ve hai mat), nho vay co nhe bang mot nua."""
     mats = [m for m in bpy.data.materials if m.node_tree and m.name.startswith("Plant") and any(l.from_socket.name == "Backfacing" for l in m.node_tree.links)]
-    names, add = {m.name for m in mats}, 0
     used = {o.data for o in bpy.context.scene.objects if o.type == "MESH"}
+    if not wind:
+        still = {m.name for me in used if me.polygons and not me.uv_layers.get("Wind") for m in me.materials if m}
+        mats = [m for m in mats if m.name in still]                                # vat lieu dung chung cho ca hai loai: phai nhan doi o moi luoi, nen la dung yen can vat lieu rieng
+        gio = {m.name for me in used if me.polygons and me.uv_layers.get("Wind") for m in me.materials if m}
+        print("LEAF dung chung voi cay co gio (nang gap doi):", sorted(m.name for m in mats if m.name in gio))
+    names, add = {m.name for m in mats}, 0
     for me in used:
         slot = [i for i, m in enumerate(me.materials) if m and m.name in names]
         if not slot or not me.polygons: continue
