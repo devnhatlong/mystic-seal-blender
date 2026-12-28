@@ -15,13 +15,14 @@ import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
+import blades
 
 LOOP = 960                       # so khung hinh cua mot vong lap (40 giay): moi tan so la boi cua 1 / LOOP nen lap khong giat
 DIR = (.96, .28)                 # huong gio (cay trong map nga ve +X)
 GUST = 1.0
-REACH, TAIL = 1.25, 1.5          # ban kinh re co, chieu dai vet co con nga phia sau nhan vat
+REACH, TAIL = .75, 1.5          # ban kinh re co, chieu dai vet co con nga phia sau nhan vat
 LEAFY = ("Plant",)               # vat lieu la: them rung nhe
-GRASSY = ("DryGrass", "OliveLeaf", "GoldenGrass", "StrawGrass")
+GRASSY = ("DryGrass", "OliveLeaf", "GoldenGrass", "StrawGrass", "GrassBlade")
 STEMS = ("Bark", "GaleBark")
 CLOTH = ("BannerCloth",)
 STILL = ("Litter", "Leaves", "Soil", "Turf", "Twigs", "Cobweb", "Papers", "Wisp")   # la rung nam dat, day gai kho...: dung yen
@@ -233,7 +234,7 @@ def controls(player, tail):
         sc[k] = GUST if k == "Suc gio" else 1.0
         sc.id_properties_ui(k).update(min=0., max=hi, soft_min=0., soft_max=hi, default=sc[k], description=tip)
     sc.update_tag(); bpy.context.view_layer.update()
-    for o in sc.objects:
+    for o in list(sc.objects) + blades.mau():
         if o.type != "MESH": continue
         if o.animation_data:
             for f in [f for f in o.animation_data.drivers if "gio_" in f.data_path]: o.driver_remove(f.data_path, f.array_index)
@@ -267,6 +268,7 @@ def group():
     g = bpy.data.node_groups.new("SealWind", "ShaderNodeTree")
     S.nt = g
     g.interface.new_socket("Rung la", in_out="INPUT", socket_type="NodeSocketFloat").default_value = 0
+    g.interface.new_socket("Che trong nha", in_out="INPUT", socket_type="NodeSocketFloat").default_value = 0
     g.interface.new_socket("Displacement", in_out="OUTPUT", socket_type="NodeSocketVector")
     new = lambda t: g.nodes.new("ShaderNode" + t)
     gi, go = g.nodes.new("NodeGroupInput"), g.nodes.new("NodeGroupOutput")
@@ -282,7 +284,7 @@ def group():
     g.links.new(uv.outputs[0], su.inputs[0]); g.links.new(new("NewGeometry").outputs["Position"], sp.inputs[0])
     s, q, (x, y, z) = S(su.outputs[0]), S(su.outputs[1]), (S(o) for o in sp.outputs)
     T = prop("gio_t") * (math.tau / LOOP)                                        # he so nguyen cua T -> lap khop
-    force = prop("gio_suc")
+    force = prop("gio_suc") * (1. - clamp01(x * .5 + 9.) * clamp01((.3 - y) * .77) * S(gi.outputs[1]) * .65)      # co tung soi trong nha nguyen (y < 0): khuat gio, con 35%. Cay co khac da giam san trong _plants
     big, leaf = clamp01(q * -1.), S(gi.outputs[0])
     u, v = x * DIR[0] + y * DIR[1], y * DIR[0] - x * DIR[1]
     A = sin(u * .16 - T * 8. + sin(v * .13 + T * 4.) * 1.3)                    # luong gio lon chay qua san
@@ -307,12 +309,12 @@ def group():
     k = clamp01((rx * ax + ry * ay) / S.op("MAXIMUM", ax * ax + ay * ay, .01))
     ex, ey = rx - ax * k, ry - ay * k
     d = S.op("SQRT", ex * ex + ey * ey + .04)
-    f = clamp01((REACH - d) * (1 / (REACH - .45)))
+    f = clamp01((REACH - d) * (1 / (REACH - .22)))
     f = f * f * (3. - f * 2.) * (1. - k * .75) * prop("gio_gat") * clamp01(2.2 - S.op("ABSOLUTE", z - P[2] - .4) * 1.4)
-    r = S.op("MINIMUM", S.op("MAXIMUM", q, 0.), .8) * f                                              # met: ngon co bi gat ra
+    r = S.op("MINIMUM", S.op("MAXIMUM", q, 0.), .8) * f * .34                                        # met: ngon co bi gat ra; chi re nhe
     w = f * clamp01(q * 3.)
-    dx, dy = dx * (1. - w * .8) + ex / d * r, dy * (1. - w * .8) + ey / d * r
-    dz = dz - S.op("MAXIMUM", q, 0.) * f * .52
+    dx, dy = dx * (1. - w * .4) + ex / d * r, dy * (1. - w * .4) + ey / d * r
+    dz = dz - S.op("MAXIMUM", q, 0.) * f * .07
     cb = new("CombineXYZ")
     for i, a in enumerate((dx, dy, dz)): g.links.new(a.s, cb.inputs[i])
     g.links.new(cb.outputs[0], go.inputs[0])
@@ -322,7 +324,7 @@ def group():
 
 def attach(g):
     """Noi nhom nut vao vat lieu cua moi luoi co lop "Wind"."""
-    mats = {m for o in bpy.context.scene.objects if o.type == "MESH" and o.data.uv_layers.get("Wind") for m in o.data.materials if m}
+    mats = {m for o in list(bpy.context.scene.objects) + blades.mau() if o.type == "MESH" and o.data.uv_layers.get("Wind") for m in o.data.materials if m}
     done = []
     for m in mats:
         leaf = m.name.startswith(LEAFY)
@@ -333,6 +335,7 @@ def attach(g):
         n = nt.nodes.new("ShaderNodeGroup"); n.node_tree, n.label = g, "Gio"
         n.location = (out.location.x - 220, out.location.y - 260)
         n.inputs[0].default_value = .016 if leaf else .03 if m.name in CLOTH else 0
+        n.inputs[1].default_value = float(m.name == "GrassBlade")
         nt.links.new(n.outputs[0], out.inputs["Displacement"])
         m.displacement_method, m.max_vertex_displacement = "DISPLACEMENT", 2.5
         done.append(m.name)

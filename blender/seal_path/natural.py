@@ -1,6 +1,6 @@
 """Lam map bot "hinh hoc", chay sau khi moi khu da dung xong (build.py goi):
   stones()  da tang: chia luoi min, mai tron canh, loi lom, van da lien mach; phien da, khoi vo: vat mep, me goc khong deu
-  grass()   moi tam co phang thanh mot khom nhieu canh cong xoe ra moi huong, nhin tu goc nao cung co be day
+  grass()   tam co phang -> co tung soi (blades.py)
 Khong dung bo so ngau nhien chung nen khong lam doi cho dat cua vat nao."""
 import bpy, bmesh, math, random, time, zlib
 import numpy as np
@@ -330,8 +330,6 @@ def stones():
 # ------------------------------------------------------------------ co
 PLANTS = ("Plant", "PlantMid", "PlantDark", "PlantStalk", "PlantStalkDark")
 CELLS = {"straw0": (0, 0, 512, 512), "straw1": (512, 0, 512, 512), "straw2": (1024, 0, 512, 512), "green": (1536, 0, 512, 512), "seed": (0, 512, 512, 512), "turf": (512, 512, 512, 256), "turfgreen": (512, 768, 512, 256)}
-#        so canh them, vuon ra ngoai, nua be rong o goc, o ngon (theo chieu cao)
-SHAPE = {"straw": (4, (.35, 1.0), .34, .58), "green": (4, (.35, 1.0), .34, .58), "seed": (2, (.08, .30), .40, .50), "turf": (2, (.35, 1.05), .30, .62)}
 
 
 def _cell(u, v):
@@ -357,87 +355,29 @@ def _cards(me, ids):
 
 
 def grass():
-    """Thay tung tam co phang bang khom co: canh nao cung cong ra ngoai va uon quanh tam khom nhu mot vat ao."""
-    t0, sc, n0, n1, total = time.time(), bpy.context.scene, 0, 0, 0
+    """Thay cac tam co phang bang co tung soi (blades.py): khom cu chi con lam moc, cho biet cho nao co co, day thua va cao thap ra sao."""
+    import blades
+    t0, sc, G = time.time(), bpy.context.scene, []
     solid = [o for o in sc.objects if o.type == "MESH" and o.data.polygons and not any(k in o.name for k in ("FogVolume", "Ember", "Rift", "Vista", "Rope", "Preview", "Seal Ring", "GardenTree", "BareTree")) and ("Foliage" not in o.name or "Turf" in o.name)]
-    bvh, down, up = _ground(solid), Vector((0, 0, -1)), Vector((0, 0, 1))
+    mem = [o for o in solid if o.name == "Terrain" or any(k in o.name for k in ("Turf", "Soil"))]
     for o in list(sc.objects):
         if o.type != "MESH" or "Foliage" not in o.name or "Turf" in o.name or o.data.users > 1 or not o.data.polygons: continue
         me = o.data
         ids = [i for i, m in enumerate(me.materials) if m and m.name in PLANTS]
         cards = _cards(me, ids) if ids else []
         if not cards: continue
-        rr, G = np.random.default_rng(sum(map(ord, o.name))), []
+        g = []
         for c in cards:                                                            # tam lien tiep, sat nhau: cung mot khom
-            g = G[-1] if G else None
-            if g and g[0][4] == c[4] and g[0][5] == c[5] and np.hypot(*(g[0][1] - c[1])[:2]) < .42: g.append(c)
-            else: G.append([c])
+            if g and g[-1][0][4] == c[4] and g[-1][0][5] == c[5] and np.hypot(*(g[-1][0][1] - c[1])[:2]) < .42: g[-1].append(c)
+            else: g.append([c])
+        for q in g:
+            x, y, z = np.mean([c[1] for c in q], 0); h = max(c[2][2] for c in q) - z
+            if h > .03: G.append((x, y, z, h, q[0][4].rstrip("012").replace("turfgreen", "turf")))
         drop = np.zeros(len(me.polygons), bool); drop[[i for c in cards for i in c[0]]] = True
-        grid, few = {}, []                                                         # khom moi day hon nhieu: tia bot khom qua sat nhau, giu khom cao truoc
-        for g in sorted(G, key=lambda g: g[0][1][2] - max(q[2][2] for q in g)):
-            x, y, z = np.mean([q[1] for q in g], 0); h = max(q[2][2] for q in g) - z
-            if g[0][4] != "seed":
-                if h < .30 and near(Vector((x, y, 0)), .6) and hash((round(x, 2), round(y, 2))) % 10 < 8: continue     # loi mon: thua
-                d = min(.34, max(.13, h * .72)); a, b = int(x // .34), int(y // .34)
-                if any((x - u) ** 2 + (y - v) ** 2 < d * d for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v in grid.get((a + i, b + j), ())): continue
-                grid.setdefault((a, b), []).append((x, y))
-            few.append(g)
-        G = few
-        R = {2: [], 1: []}
-        for g in G:
-            kind = g[0][4].rstrip("012").replace("turfgreen", "turf")
-            add, reach, wb, wt = SHAPE[kind]
-            c = np.mean([q[1] for q in g], 0); H = max(q[2][2] - q[1][2] for q in g); W = max(q[3] for q in g)
-            if H < .03: continue
-            lean = np.clip(np.mean([(q[2] - q[1])[:2] for q in g], 0) / H, -.6, .6) * .8
-            K = len(g) + add
-            a0, box = rr.random() * 6.28, CELLS[g[0][4]]
-            for i in range(K):
-                a = a0 + 6.283 * i / K + rr.normal(0, .28)
-                h = H * rr.uniform(.78, 1.14); out = np.array((math.cos(a), math.sin(a)))
-                core = i == 0 and kind != "turf"                                   # mot canh gan dung thang giu long khom
-                r = rr.uniform(.15, 1) * (.05 + (.14 if kind != "seed" else .03) * W) * (.3 if core else 1)
-                p = np.array((*(c[:2] + out * r), c[2]))
-                hit = bvh.ray_cast(Vector((p[0], p[1], c[2] + .20)), down, .45)[0]
-                if hit and hit.z - c[2] < .13: p[2] = hit.z - .035 * min(1, H * 2)
-                else: p = c.copy()                                                 # sat bac da, mep vuc: dung o tam cu
-                bx = box
-                if kind == "turf":                                                 # co lun: moi canh chi lay mot phan anh, soi co khong bi bop thanh ban la
-                    w = box[2] * rr.uniform(.30, .42); bx = (box[0] + rr.uniform(.08, .92 - w / box[2]) * box[2], box[1], w, box[3])
-                rc = rr.uniform(*reach) * (.25 if core else 1)
-                if i % 3 == 1 and kind != "seed": rc *= .4; p[:2] = c[:2] + (p[:2] - c[:2]) * .4      # canh dung o long khom: nhin tu tren khong thay lo rong
-                if h > .28 and c[1] > 41 and not near(Vector((*p[:2], 0)), .45):  # ngon cao khong vuon ra loi di giua vuon
-                    tip = lambda: near(Vector((*(p[:2] + out * rc * h + lean * h), 0)), .5)
-                    if tip(): out = -out
-                    if tip(): h = .27
-                R[2 if h > .34 else 1].append((*p, *out, h, rc, *lean, wb * rr.uniform(.85, 1.15), wt * rr.uniform(.85, 1.15), *bx, rr.random() < .5, g[0][5], rr.normal(0, .08)))
-        P = Parts()
-        for rows, L in R.items():
-            if not L: continue
-            A = np.array(L, float); n = len(A)
-            root, ot, h, rc, ln, wb, wt = A[:, :3], A[:, 3:5], A[:, 5], A[:, 6], A[:, 7:9], A[:, 9], A[:, 10]
-            sd = np.stack((-ot[:, 1], ot[:, 0]), 1)
-            u0, u1 = (A[:, 11] + 3) / 2048, (A[:, 11] + A[:, 13] - 3) / 2048; u0, u1 = np.where(A[:, 15] > 0, u1, u0), np.where(A[:, 15] > 0, u0, u1)
-            v0, v1 = 1 - (A[:, 12] + A[:, 14] - 1) / 2048, 1 - (A[:, 12] + 3) / 2048
-            V, N, U = np.empty((n, rows + 1, 3, 3)), np.empty((n, rows + 1, 3, 3)), np.empty((n, rows + 1, 3, 2))
-            for i in range(rows + 1):
-                t = i / rows
-                w = (wb * (1 - t) + wt * t) * h
-                for j in range(3):
-                    k = j - 1
-                    xy = root[:, :2] + ot * ((rc * h * t ** 1.45)[:, None] - (abs(k) * w * (.20 + .06 * t))[:, None]) + ln * (h * t ** 1.5)[:, None] + sd * ((k * w) + A[:, 17] * h * t * t)[:, None]
-                    z = root[:, 2] + h * (t - .20 * rc * t * t) - abs(k) * h * .07 * t
-                    V[:, i, j] = np.stack((xy[:, 0], xy[:, 1], z), 1)
-                    q = np.concatenate((ot * (.42 * t + .10) + sd * (k * .22), np.full((n, 1), .85)), 1)
-                    N[:, i, j] = q / np.linalg.norm(q, axis=1)[:, None]
-                    U[:, i, j] = np.stack((u0 + (u1 - u0) * j / 2, v0 + (v1 - v0) * t), 1)
-            Q = [((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)) for i in range(rows) for j in range(2)]
-            one = np.array([[a * 3 + b for a, b in q] for q in Q])
-            F = (one[None] + np.arange(n)[:, None, None] * (rows + 1) * 3).reshape(-1, 4)
-            pk = lambda X: X.reshape(n, -1, X.shape[-1])[:, one.ravel()].reshape(-1, X.shape[-1])
-            P.add(V.reshape(-1, 3), F.tolist(), pk(N), pk(U), np.repeat(A[:, 16].astype(np.int32), len(Q)))
-            total += n
         for l in list(me.uv_layers)[1:]: me.uv_layers.remove(l)
-        a = len(me.polygons); _rebuild(me, drop, P); n0 += int(drop.sum()); n1 += len(P.f)
-        print("  GRASS %-26s tam %5d, khom %5d | mat %d -> %d" % (o.name, len(cards), len(G), a, len(me.polygons)))
-    print("GRASS %d canh cong: %d -> %d mat, %.1fs" % (total, n0, n1, time.time() - t0))
+        a = len(me.polygons)
+        if drop.all(): bpy.data.objects.remove(o); n = 0
+        else: _rebuild(me, drop, Parts()); n = len(me.polygons)
+        print("  GRASS %-26s tam %5d, khom %5d | mat %d -> %d" % (g and (o.name if n else me.name), len(cards), len(g), a, n))
+    if G: blades.dung(G, _ground(solid), _ground(mem), near)
+    print("GRASS %d khom moc, %.1fs" % (len(G), time.time() - t0))

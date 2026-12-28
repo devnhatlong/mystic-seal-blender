@@ -160,7 +160,8 @@ for o in list(sc.objects):
 print("TRIS %d -> %d" % (n0, tris()))
 if walk.check(): sys.exit("Giam luoi lam hong duong di")
 leaf_sides.two_sided()
-export([o for o in sc.objects if o.type in {"MESH", "EMPTY"} and not any(k in o.name for k in ("FogVolume", "Preview"))], "seal_path_web.glb",
+print("CHU Y: ban web chua co co tung soi (GrassFieldFoliage), nen dong co trong seal_path_web.glb se trong. Game chay bang Unreal khong dung file nay")
+export([o for o in sc.objects if o.type in {"MESH", "EMPTY"} and not any(k in o.name for k in ("FogVolume", "Preview", "GrassField"))], "seal_path_web.glb",
        export_image_format="WEBP", export_image_quality=82, export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
        export_draco_position_quantization=16, export_draco_normal_quantization=9, export_draco_texcoord_quantization=13)
 print("GAME DONE %.1fs" % (time.time() - t0))
