@@ -73,6 +73,40 @@ Mọi phép tính dùng tọa độ thế giới (sau `modelMatrix`), vì vài c
 
 Công thức nằm trong hàm `group()` của `wind.py`.
 
+## Boss 1: Quái Giáp
+
+Quái vật mai rùa sáu chân đứng ở sân ấn trước tượng: cao khoảng 2,9 m, rộng khoảng 6,7 m kể cả vũ khí, 79 xương, khoảng 151.000 tam giác. Có một động tác đứng thở lặp 6 giây, hàm há ngậm theo nhịp thở.
+
+![Boss trong game](blender/boss/boss_1_quai_giap/anh/trong_game_truoc.png)
+
+Tất cả nằm trong `blender/boss/boss_1_quai_giap`. Boss sau thì tạo thư mục riêng bên cạnh, ví dụ `blender/boss/boss_2_...`.
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `boss_1_quai_giap.blend` | Boss hoàn chỉnh. Nhấn `Z` chọn **Material Preview** để xem màu, `Space` để xem động tác |
+| `khung.py` | Tỉ lệ, vị trí khớp và danh sách xương |
+| `bo_phan/` | Code dựng từng phần: `mai` (mai giáp), `dau` (đầu, mũ trùm, tay trước), `chan`, `tay`, `vu_khi` (khiên, hai đao, dao gãy), `than` (thân, đuôi, vải rách) |
+| `lap_rap.py` | Ghép các phần, gắn xương, làm động tác thở, xuất FBX |
+| `tex/` | Ảnh vật liệu, Unreal lấy từ đây |
+| `ref/` | Ảnh thiết kế. Bản đang dùng là các file `v3_...`, còn lại là của bản đầu |
+| `boss_1_quai_giap.fbx` | File đưa sang Unreal |
+| `anh/` | Ảnh dựng trong Blender (`boss_the.png` đặt cạnh bản thiết kế), và ảnh chụp trong game (`trong_game_...`) |
+
+**Sửa tay trong Blender:** mở `boss_1_quai_giap.blend`, sửa, lưu, rồi chạy ở thư mục `blender/boss/boss_1_quai_giap`:
+
+```powershell
+python chay.py lap_rap.py --xuat
+```
+
+**Sửa bằng code:** chạy lại phần đã sửa rồi ghép lại. Lệnh ghép **ghi đè** `boss_1_quai_giap.blend`, mất những gì bạn sửa tay trong đó.
+
+```powershell
+python chay.py bo_phan/dau.py
+python chay.py lap_rap.py --anh
+```
+
+Xuất xong thì chạy `Scripts/boss_1_quai_giap.py` bên project Unreal để cập nhật, xem mục **Boss 1: Quái Giáp** trong README bên đó.
+
 ## Lệnh cho map 1
 
 Chạy ở thư mục gốc của project (PowerShell):
