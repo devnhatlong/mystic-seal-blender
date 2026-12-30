@@ -107,6 +107,39 @@ python chay.py lap_rap.py --anh
 
 Xuất xong thì chạy `Scripts/boss_1_quai_giap.py` bên project Unreal để cập nhật, xem mục **Boss 1: Quái Giáp** trong README bên đó.
 
+## Boss 2: Khải Hoàng
+
+Chiến tướng khổng lồ mặt nạ lợn rừng, bờm đỏ, hai tay hai đại đao: cao khoảng 3,2 m tới đỉnh bờm, 3,7 m tới mũi đao, rộng khoảng 4 m, 72 xương, khoảng 212.000 tam giác. Có một động tác đứng thở lặp 6 giây. Chưa đưa sang Unreal.
+
+![Boss 2 đặt cạnh bản thiết kế](blender/boss/boss_2_khai_hoang/anh/boss_the.png)
+
+Tất cả nằm trong `blender/boss/boss_2_khai_hoang`.
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `boss_2_khai_hoang.blend` | Boss hoàn chỉnh. Nhấn `Z` chọn **Material Preview** để xem màu, `Space` để xem động tác |
+| `khung.py` | Tỉ lệ, vị trí khớp và danh sách xương |
+| `bo_phan/` | Code dựng từng phần: `dau` (mặt nạ, nanh, bờm), `nguc`, `tay` (vai sư tử, tay), `chan`, `dao` (hai đại đao), `lung` (cung, giáo, tên sau lưng), `choang` (khăn cổ, áo choàng, váy giáp) |
+| `kim_loai.py`, `long_vai.py` | Phần dùng chung: giáp chạm khắc, lông, vải rách |
+| `lap_rap.py` | Ghép các phần, gắn xương, làm động tác thở, xuất FBX |
+| `chup.py` | Chụp thêm ảnh ở góc hoặc khung hình tùy chọn, không sửa file |
+| `tex/` | Ảnh vật liệu |
+| `ref/` | Ảnh thiết kế. Bản đã chốt là `mau_da_chot.png`, còn `ban_truoc.png` là bản cũ không dùng |
+| `anh/` | Ảnh dựng trong Blender, đủ các góc |
+
+**Sửa bằng code:** chạy ở thư mục `blender/boss/boss_2_khai_hoang`, dựng lại phần đã sửa rồi ghép lại. Lệnh ghép **ghi đè** `boss_2_khai_hoang.blend`, mất những gì bạn sửa tay trong đó.
+
+```powershell
+python chay.py bo_phan/chan.py
+python chay.py lap_rap.py --anh
+```
+
+Nếu sửa `dau`, `nguc` hoặc `choang` thì chạy thêm lệnh này trước khi ghép, để giáo, cung và tên bám đúng vào hình mới:
+
+```powershell
+python chay.py bo_phan/lung.py xep
+```
+
 ## Lệnh cho map 1
 
 Chạy ở thư mục gốc của project (PowerShell):
