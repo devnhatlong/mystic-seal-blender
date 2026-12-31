@@ -1,8 +1,8 @@
 """Ghep cac bo phan (parts/*.blend) thanh nhan vat Hoang Hiep: khung xuong Manny, dong tac, luu hoang_hiep.blend.
 Chay:  python chay.py lap_rap.py [--thu: dung khoi tho, khong luu .blend]  [--anh: chup]
---xuat: khong ghep lai, chi xuat hoang_hiep.fbx (cm, bo xuong Manny) tu file .blend dang co, ke ca phan sua tay. Chay khong co --xuat se GHI DE hoang_hiep.blend.
+--xuat [--dong DanhNhe1]: khong ghep lai, chi xuat hoang_hiep.fbx (cm, bo xuong Manny) tu file .blend dang co, ke ca phan sua tay. Chay khong co --xuat se GHI DE hoang_hiep.blend.
 Thu tu dung lai: than, vat, tay, chan, dau, vu_khi (truoc sau tuy y) -> choang (vai duoc tha roi len cac bo phan kia) -> lap_rap.
-Dong tac: DungTho (lap 6 giay), ChienDau (lap 4 giay), TrinhDien (dang gan: dung tho -> vao the chien dau -> ve lai)."""
+Dong tac: DungTho (lap 6 giay), ChienDau (lap 4 giay), DanhNhe1 (don chem nhe, goc tien len; xem don_danh.py), TrinhDien (dang gan: dung tho -> vao the chien dau -> chem -> ve lai)."""
 from bo_dung import *
 from bo_dung import _light
 THU, CHUP = "--thu" in sys.argv, "--anh" in sys.argv
@@ -82,9 +82,10 @@ def dong_tac(rig, ten, F):
     """F(k) -> tham so tu the o khung k. Ghi thanh action `ten`."""
     a = bpy.data.actions.new(ten); a.use_fake_user = True; rig.animation_data_create(); rig.animation_data.action = a; truoc = {}
     if hasattr(a, "slots") and rig.animation_data.action_slot is None: rig.animation_data.action_slot = a.slots[0] if len(a.slots) else a.slots.new("OBJECT", rig.name)
-    n = F["n"]
+    n = F["n"]; g = F.get("goc")
     for k in range(n + 1):
-        dat_the(rig, giai(F["f"](k)))
+        G = F["f"](k); dat_the(rig, giai(G) if "hong" in G else G)          # F co the tra ve tham so tu the, hoac tu the da giai san (don danh)
+        if not k or g is not None: rig.location = (0, -g[k] if g is not None else 0, 0); rig.keyframe_insert("location", frame=k)          # goc dich chuyen = root motion trong Unreal; dong tac dung yen khoa goc tai cho
         for b in THU_TU:
             p = rig.pose.bones[b]; q = p.rotation_quaternion.copy()
             if b in truoc: q.make_compatible(truoc[b])
@@ -94,17 +95,28 @@ def dong_tac(rig, ten, F):
     return a
 
 
+def lui(T, y):
+    """Dich mot bo tham so tu the theo truc truoc sau (y am = tien len)."""
+    d = V(0, y, 0); return {**T, "hong": np.asarray(T["hong"], float) + d, "co_tay": {s: np.asarray(p, float) + d for s, p in T["co_tay"].items()}, "co_chan": {s: np.asarray(p, float) + d for s, p in T["co_chan"].items()}}
+
+
 def cac_dong_tac(rig):
-    m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D = 36
-    A = lambda k: tho(m, k / a % 1); B = lambda k: chien(c, k / b % 1); n1, n2, n3 = a, a + D, a + D + b
+    import don_danh as DD
+    m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, 44, 30
+    A = lambda k: tho(m, k / a % 1); B = lambda k: chien(c, k / b % 1); X = {t: DD.don_da_tinh(t) for t in DD.DON}; x = X["DanhNhe1"]; tien = x["tien"]
+    n1 = a; n2 = n1 + D; n3 = n2 + b; n4 = n3 + x["n"]; n5 = n4 + NGHI; n6 = n5 + D2
     def dien(k):
         if k <= n1: return A(k)
-        if k <= n2: u = (k - n1) / D; return chan_di(A(k - n1), B(k - n2 + b), u)
+        if k <= n2: return chan_di(A(k - n1), B(k - n2 + b), (k - n1) / D)
         if k <= n3: return B(k - n2)
-        u = (k - n3) / D; return chan_di(B(k - n3), A(k - n3 - D + a), u)
-    dong_tac(rig, "DungTho", dict(n=a, f=A)); dong_tac(rig, "ChienDau", dict(n=b, f=B)); dong_tac(rig, "TrinhDien", dict(n=n3 + D, f=dien)); s = bpy.context.scene; s.render.fps = FPS; s.frame_start, s.frame_end = 0, n3 + D - 1; rig["co_dong_tac"] = 1
-    for t, k in (("dung tho", 0), ("vao the", n1), ("chien dau", n2), ("ve lai", n3)): s.timeline_markers.new(t, frame=k)
-    return dict(cuoi=n3 + D, chien=n2)
+        if k <= n4: return x["G"][k - n3]
+        if k <= n5: return lui(B(k - n4), -tien)
+        return chan_di(lui(B(k - n4), -tien), A(k - n6 + a), (k - n5) / D2)
+    dong_tac(rig, "DungTho", dict(n=a, f=A)); dong_tac(rig, "ChienDau", dict(n=b, f=B))
+    for t, q in X.items(): dong_tac(rig, t, dict(n=q["n"], f=lambda k: DD.doi(q["G"][k], q["goc"][k]), goc=q["goc"])); NHIP[t] = q["n"]
+    dong_tac(rig, "TrinhDien", dict(n=n6, f=dien)); s = bpy.context.scene; s.render.fps = FPS; s.frame_start, s.frame_end = 0, n6 - 1; rig["co_dong_tac"] = 1
+    for t, k in (("dung tho", 0), ("vao the", n1), ("chien dau", n2), ("chem nhe 1", n3), ("thu the", n4), ("ve lai", n5)): s.timeline_markers.new(t, frame=k)
+    return dict(cuoi=n6, chien=n2, chem=n3)
 
 
 def chon(rig, ten):
@@ -112,14 +124,17 @@ def chon(rig, ten):
     if hasattr(a, "slots") and len(a.slots): rig.animation_data.action_slot = a.slots[0]
 
 
-def kiem(rig):
+def kiem(rig, K):
     s = bpy.context.scene
     for ten, the in (("DungTho", "mau"), ("ChienDau", "chien")):
         chon(rig, ten); n = NHIP[ten]; W = {}
         for k in list(range(0, n, 10)) + [n]: s.frame_set(k); W[k] = {b.name: np.array(b.head) for b in rig.pose.bones}
         t = max(np.linalg.norm(W[k][b + "_" + c] - W[0][b + "_" + c]) for k in W for b in ("foot", "ball") for c in "lr"); d = max(np.linalg.norm(W[k]["foot_" + c] - V(*THE[the]["co_chan"][c])) for k in W for c in "lr"); l = max(np.linalg.norm(W[0][b] - W[n][b]) for b in W[0])
         print("KIEM %s: chan truot %.2f mm, lech cho dat %.2f mm, diem noi vong lap %.3f mm" % (ten, t * 1000, d * 1000, l * 1000))
-    chon(rig, "TrinhDien"); s.frame_set(0)
+    M = K["TrinhDien"] = {}; n = K["cuoi"]; chon(rig, "TrinhDien")
+    for k in range(n + 1): s.frame_set(k); M[k] = {b.name: np.array(rig.matrix_world @ b.head) for b in rig.pose.bones}
+    x = max(((max(np.linalg.norm(M[k + 1][b] - 2 * M[k][b] + M[k - 1][b]) for b in ("pelvis", "head", "hand_l", "foot_l", "foot_r"))), k) for k in range(1, n) if not K["chem"] < k < K["chem"] + NHIP["DanhNhe1"]); print("KIEM TrinhDien: %d khung, doi toc do lon nhat ngoai don chem %.0f mm (khung %d), diem noi vong lap %.3f mm" % (n, x[0] * 1000, x[1], max(np.linalg.norm(M[0][b] - M[n][b]) for b in M[0]) * 1000))
+    chon(rig, "DanhNhe1"); s.frame_set(NHIP["DanhNhe1"]); print("KIEM DanhNhe1: goc tien %.3f m" % -rig.matrix_world.translation[1]); chon(rig, "TrinhDien"); s.frame_set(0)
 
 
 # ================================================================== ghep, xuat
@@ -164,7 +179,8 @@ def xuat_tay():
     if bpy.context.mode != "OBJECT": bpy.ops.object.mode_set(mode="OBJECT")
     objs = [o for o in s.objects if o.type == "MESH" and any(m.type == "ARMATURE" and m.object == rig for m in o.modifiers)]
     for o in [rig] + objs: o.hide_viewport = False; o.hide_set(False); o.hide_select = False
-    s.frame_set(0); xuat(rig, objs, os.path.join(HERE, TEN + ".fbx")); print("TONG", len(objs), "vat", sum(tris(o) for o in objs), "tam giac")
+    d = sys.argv[sys.argv.index("--dong") + 1] if "--dong" in sys.argv else "DungTho"; NHIP.setdefault(d, int(bpy.data.actions[d].frame_range[1]))
+    s.frame_set(0); xuat(rig, objs, os.path.join(HERE, TEN + ("" if d == "DungTho" else "_" + d) + ".fbx"), d); print("TONG", len(objs), "vat", sum(tris(o) for o in objs), "tam giac")
 
 
 def main():
@@ -172,7 +188,7 @@ def main():
     if THU: objs = ghost()
     else:
         for b in BO: q = load_part(b); objs += q; print("BO", b, len(q), "vat", sum(tris(o) for o in q), "tam giac")
-    (None if THU else gop()); don_luoi(objs); rig = khung_xuong(); gan(rig, objs); K = cac_dong_tac(rig); kiem(rig)
+    (None if THU else gop()); don_luoi(objs); rig = khung_xuong(); gan(rig, objs); K = cac_dong_tac(rig); kiem(rig, K)
     if CHUP:
         s.frame_set(0); P = "_thu_" if THU else "hh_"
         for v in ("front", "side", "rear", "tq", "tq2", "tqr"): shoot(P + v, v, 1000)

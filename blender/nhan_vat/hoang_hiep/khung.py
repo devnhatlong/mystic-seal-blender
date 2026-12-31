@@ -78,6 +78,7 @@ def giai(T):
             R[b] = khung3(e - P[b], n) @ khung3(b0 - a0, n0).T; R["_lo" + s] = khung3(w - e, n) @ khung3(c0 - b0, n0).T
         if b[:-2] == "lowerarm" and "_lo" + s in R:
             R[b] = R.pop("_lo" + s); m = T.get("khien")
+            if s == "r" and T.get("cuon_r"): R[b] = xoay(R[b] @ don(GOC["hand_r"] - GOC[b]), T["cuon_r"]) @ R[b]        # cang tay phai van theo ban tay cam kiem
             if s == "l" and "cuon" in T: R[b] = xoay(R[b] @ don(GOC["hand_l"] - GOC[b]), T["cuon"]) @ R[b]        # ngua cang tay mot goc co dinh, long ban tay om quai khien
             elif m is not None and s == "l": f = R[b] @ don(GOC["hand_l"] - GOC[b]); u, w = (don(k - f * (k @ f)) for k in (R[b] @ KHIEN["n"], V(*m))); R[b] = xoay(f, math.degrees(math.atan2(np.cross(u, w) @ f, u @ w))) @ R[b]        # ngua cang tay de mat khien quay ve huong m
         if b[:-2] == "thigh" and s in T.get("co_chan", {}):
@@ -87,6 +88,7 @@ def giai(T):
         if b[:-2] == "foot" and s in T.get("ban_chan", {}): R[b] = T["ban_chan"][s]
         if b == "hand_r" and "luoi" in T: R[b] = khung3(T["luoi"], R["lowerarm_r"] @ don(GOC["hand_r"] - GOC["lowerarm_r"])) @ khung3(KIEM["huong"], TAY["r"]["h"]).T
         if b[:-2] == "hand" and s in T.get("tay", {}): R[b] = R[b] @ T["tay"][s]
+        if b == "hand_r" and "ban_tay_r" in T: R[b] = T["ban_tay_r"]        # don danh: huong ban tay tinh san
         if b == "shield_l" and "khien_u" in T:          # khien xoay rieng trong tay, ban tay van nam dung quai
             h, k = TAY["l"]["c"], KHIEN; R[b] = khung3(T["khien_u"], T["khien"]) @ khung3(k["u"], k["n"]).T; P[b] = P["hand_l"] + R["hand_l"] @ (h - GOC["hand_l"]) - R[b] @ (h - GOC[b])
         if b.startswith("skirt_") and "_01_" in b and "co_chan" in T:          # vat ao nuong theo dui

@@ -166,11 +166,29 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `bo_phan/` | Code dựng từng phần: `than` (giáp ngực, khăn xanh), `vat` (vạt áo, lưới xích, dây lưng), `tay`, `chan`, `dau` (mũ, mặt, mũ trùm), `vu_khi` (kiếm, khiên, vỏ kiếm), `choang` (áo choàng) |
 | `vat_lieu.py` | Vật liệu dùng chung: thép gỉ, da, vải, xích |
 | `lap_rap.py` | Ghép các phần, gắn xương, làm động tác, xuất FBX |
+| `don/` | Các đòn đánh. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
+| `thiet_ke_don.py`, `don_danh.py` | Code tính đòn đánh: cánh tay, lưỡi kiếm, bước chân, áo choàng bay theo |
 | `tex/` | Ảnh vật liệu |
 | `ref/` | Ảnh thiết kế |
 | `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
 
-**Ba động tác:** `TrinhDien` (đang bật: đứng thở, bước vào thế chiến đấu, rồi quay về), `DungTho` (lặp 6 giây), `ChienDau` (lặp 4 giây).
+**Bốn động tác:** `TrinhDien` (đang bật: đứng thở, bước vào thế chiến đấu, chém một đòn, rồi quay về), `DungTho` (lặp 6 giây), `ChienDau` (lặp 4 giây), `DanhNhe1` (đòn chém nhẹ, 44 khung).
+
+**Đòn chém `DanhNhe1`** bắt đầu và kết thúc ở thế chiến đấu, nhân vật tiến lên 42 cm. Trong `TrinhDien`, đòn nằm ở khung 336 đến 380.
+
+| Đoạn | Khung | Ghi chú |
+| --- | --- | --- |
+| Lấy đà | 0 đến 10 | |
+| Chém | 10 đến 17 | Lưỡi chạm mục tiêu ở khung 15, nên tính sát thương ở khung 14 đến 16 |
+| Theo đà | 17 đến 23 | |
+| Thu kiếm | 23 đến 44 | Nên cho lăn hoặc nối đòn từ khoảng khung 30 |
+
+Muốn chỉnh đòn thì sửa `don/danh_nhe_1_tk.py`, chạy lệnh đầu để tính lại, rồi chạy lệnh sau để ghép vào file `.blend` (lệnh này **ghi đè** `hoang_hiep.blend`):
+
+```powershell
+python chay.py thiet_ke_don.py danh_nhe_1
+python chay.py lap_rap.py
+```
 
 **Thay đổi trang phục** bằng cách bấm con mắt trong **Outliner**:
 
@@ -193,6 +211,12 @@ python chay.py lap_rap.py --anh
 
 ```powershell
 python chay.py lap_rap.py --xuat
+```
+
+Chỉ xuất riêng đòn chém (nhân vật kèm động tác `DanhNhe1`):
+
+```powershell
+python chay.py lap_rap.py --xuat --dong DanhNhe1
 ```
 
 ## Lệnh cho map 1
