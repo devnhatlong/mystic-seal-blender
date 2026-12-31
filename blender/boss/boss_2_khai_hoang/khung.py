@@ -1,8 +1,9 @@
 """Ti le va khop xuong chung cua Boss 2 "Khai Hoang" (Overlord Khai Hoang - The Gothic Scarred Conqueror), theo mau da chot ref/mau_da_chot.png.
 Moi bo phan deu doc tu day. Don vi met. Goc (0,0,0) o mat dat, giua hai chan. Mat boss nhin ve -Y (Blender Front view). Ben PHAI cua boss = -X = ben trai anh nhin truoc. Len = +Z.
-Dang khom: dinh bom 3.15 m, mui dao 3.72 m, rong ~4.0 m ke ca vu khi; nguoi choi cao 1.8 m.
+Dang khom, so do goc: dinh bom 3.15 m, mui dao 3.72 m, rong ~4.0 m ke ca vu khi. Boss that = so do goc x CO_BOSS; nguoi choi cao 1.8 m.
 ref/front.png, side.png, rear.png: moi anh la khung 4.4 x 4.0 m (250 px/met), tam ngang x = 0 (side: y = 0, mat quay trai), mat dat cach day anh .25 m => doc toa do thang tu anh duoc.
 Ten xuong theo mannequin cua Unreal de sau nay chuyen dong tac cho de."""
+CO_BOSS = 1.8              # boss that to gap may lan so do trong file nay. Ap dung khi ghep / xuat (lap_rap.py), cac bo phan van dung theo so do goc
 V = lambda *a: tuple(float(x) for x in a)
 mx = lambda p: V(-p[0], p[1], p[2])
 

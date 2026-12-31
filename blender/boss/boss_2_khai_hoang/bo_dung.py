@@ -185,6 +185,21 @@ def mirror_x(o, name=None):
     q = copy(o, name); q.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); q.data.flip_normals(); return q
 
 
+def phong_to(rig, objs, dich):
+    """Doi mo hinh, xuong va dong tac sang co `dich` lan so voi so do trong khung.py. Co hien tai ghi trong rig["co"], nen goi lai khong bi nhan hai lan."""
+    k = dich / rig.get("co", 1.); rig["co"] = float(dich)
+    if abs(k - 1) < 1e-6: return
+    K = Matrix.Scale(k, 4); a = rig.animation_data.action if rig.animation_data else None
+    for d in {o.data.name: o.data for o in objs}.values(): d.transform(K)
+    for o in objs: o.location *= k
+    rig.data.transform(K)
+    for f in ([f for l in a.layers for st in l.strips for b in st.channelbags for f in b.fcurves] if hasattr(a, "layers") else a.fcurves) if a else ():
+        if f.data_path.endswith("location"):
+            for q in f.keyframe_points: q.co.y *= k; q.handle_left.y *= k; q.handle_right.y *= k
+    for o in bpy.context.scene.objects:
+        if o.type == "CAMERA": o.location *= k; o.data.ortho_scale *= k; o.data.clip_end *= k
+
+
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 

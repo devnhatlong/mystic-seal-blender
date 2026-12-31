@@ -81,21 +81,12 @@ def kiem(rig):
 
 
 def xuat(rig, objs, ten):
-    """FBX don vi cm that (nhan 100 vao du lieu) de xuong trong Unreal co ti le 1."""
-    s = bpy.context.scene; os.makedirs(RA, exist_ok=True); s.unit_settings.scale_length = .01; K = Matrix.Scale(100, 4)
-    for o in objs: o.data.transform(K)
-    rig.data.transform(K)
-    for f in dong(rig.animation_data.action):
-        if f.data_path.endswith("location"):
-            for q in f.keyframe_points: q.co.y *= 100; q.handle_left.y *= 100; q.handle_right.y *= 100
+    """FBX don vi cm that, dung co CO_BOSS (nhan thang vao du lieu) de xuong trong Unreal co ti le 1."""
+    s = bpy.context.scene; os.makedirs(RA, exist_ok=True); s.unit_settings.scale_length = .01; phong_to(rig, objs, 100 * CO_BOSS)
     for q in s.objects: q.select_set(q == rig or q in objs)
     bpy.context.view_layer.objects.active = rig; p = os.path.join(RA, ten + ".fbx")
     bpy.ops.export_scene.fbx(filepath=p, use_selection=True, object_types={"ARMATURE", "MESH"}, mesh_smooth_type="FACE", use_tspace=False, add_leaf_bones=False, use_armature_deform_only=False, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0, bake_anim_step=1, path_mode="STRIP")
     print("FBX", p, os.path.getsize(p) // 1024, "KB")
-
-
-def dong(a):
-    return [f for l in a.layers for st in l.strips for b in st.channelbags for f in b.fcurves] if hasattr(a, "layers") else a.fcurves
 
 
 def xuat_tay():
@@ -124,7 +115,7 @@ def main():
         for o in [o for o in s.objects if o.type in ("LIGHT", "CAMERA") and o.name.startswith("_")]: o.hide_viewport = False
         if not s.world: 
             from bo_dung import _light; _light()
-        s.frame_set(0); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, TEN + ".blend"), compress=True, relative_remap=True)
+        s.frame_set(0); phong_to(rig, objs, CO_BOSS); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, TEN + ".blend"), compress=True, relative_remap=True)
     if objs: xuat(rig, objs, os.path.join(tempfile.gettempdir(), "boss_thu") if THU else TEN)
     print("TONG", sum(tris(o) for o in objs), "tam giac,", len({m.name for o in objs for m in o.data.materials}), "vat lieu, %.0fs" % (time.time() - T0))
 

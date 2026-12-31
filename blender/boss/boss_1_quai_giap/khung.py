@@ -1,6 +1,7 @@
 """Ti le va khop xuong chung cua Boss 1 "Quai Giap" (Grafted Chitin Abomination), ban 3: the dung THAP, DANG RONG nhu ref/v3_the.png.
 Moi bo phan deu doc tu day. Don vi met. Goc (0,0,0) o mat dat, giua than. Mat boss nhin ve -Y (Blender Front view). Ben PHAI cua boss = -X = ben trai anh. Len = +Z.
-Dinh mai cao 2.86 m, sai rong ~6.4 m ke ca vu khi; nguoi choi cao 1.8 m."""
+So do goc: dinh mai cao 2.86 m, sai rong ~6.4 m ke ca vu khi. Boss that = so do goc x CO_BOSS; nguoi choi cao 1.8 m."""
+CO_BOSS = 1.8              # boss that to gap may lan so do trong file nay. Ap dung khi ghep / xuat (lap_rap.py), cac bo phan van dung theo so do goc. Script nhap ben Unreal cung doc so nay de doi khoi va cham va den
 V = lambda *a: tuple(float(x) for x in a)
 _m = lambda x, y, z: V(x * 1.25, y * 1.04, z * .86 - .07)          # doi so do ban 1 sang ban 3: mai bet va rong hon
 

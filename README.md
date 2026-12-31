@@ -73,9 +73,20 @@ Mọi phép tính dùng tọa độ thế giới (sau `modelMatrix`), vì vài c
 
 Công thức nằm trong hàm `group()` của `wind.py`.
 
+## Kích thước hai boss
+
+![Hai boss cạnh nhân vật cao 1,8 m](blender/boss/so_voi_nhan_vat.png)
+
+Cỡ của mỗi boss là số `CO_BOSS` trong file `khung.py` của boss đó, hiện là `1.8` cho cả hai (gấp 1,8 lần bản vẽ gốc). Mọi số đo khác trong code vẫn theo bản vẽ gốc. Muốn to hoặc nhỏ hơn thì đổi số này rồi:
+
+- **Boss 1:** chạy `python chay.py lap_rap.py --xuat` trong `blender/boss/boss_1_quai_giap`, rồi chạy `Scripts/boss_1_quai_giap.py` bên project Unreal. Va chạm và đèn tự đổi theo. File `.blend` giữ cỡ cũ cho tới khi ghép lại bằng `lap_rap.py`.
+- **Boss 2:** chạy `python chay.py lap_rap.py --anh` trong `blender/boss/boss_2_khai_hoang`. Lệnh này ghép lại và ghi đè file `.blend`.
+
+Sân ấn rộng khoảng 13 m. Boss 1 để từ khoảng 2.0 trở lên thì chân sau thò ra khỏi mặt sân.
+
 ## Boss 1: Quái Giáp
 
-Quái vật mai rùa sáu chân đứng ở sân ấn trước tượng: cao khoảng 2,9 m, rộng khoảng 6,7 m kể cả vũ khí, 79 xương, khoảng 151.000 tam giác. Có một động tác đứng thở lặp 6 giây, hàm há ngậm theo nhịp thở.
+Quái vật mai rùa sáu chân đứng ở sân ấn trước tượng: cao khoảng 5,3 m, rộng khoảng 12 m kể cả vũ khí, 79 xương, khoảng 151.000 tam giác. Có một động tác đứng thở lặp 6 giây, hàm há ngậm theo nhịp thở.
 
 ![Boss trong game](blender/boss/boss_1_quai_giap/anh/trong_game_truoc.png)
 
@@ -109,7 +120,7 @@ Xuất xong thì chạy `Scripts/boss_1_quai_giap.py` bên project Unreal để 
 
 ## Boss 2: Khải Hoàng
 
-Chiến tướng khổng lồ mặt nạ lợn rừng, bờm đỏ, hai tay hai đại đao: cao khoảng 3,2 m tới đỉnh bờm, 3,7 m tới mũi đao, rộng khoảng 4 m, 72 xương, khoảng 212.000 tam giác. Có một động tác đứng thở lặp 6 giây. Chưa đưa sang Unreal.
+Chiến tướng khổng lồ mặt nạ lợn rừng, bờm đỏ, hai tay hai đại đao: cao khoảng 5,8 m tới đỉnh bờm, 6,7 m tới mũi đao, rộng khoảng 7,2 m, 72 xương, khoảng 212.000 tam giác. Có một động tác đứng thở lặp 6 giây. Chưa đưa sang Unreal.
 
 ![Boss 2 đặt cạnh bản thiết kế](blender/boss/boss_2_khai_hoang/anh/boss_the.png)
 

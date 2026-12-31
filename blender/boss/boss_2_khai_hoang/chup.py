@@ -7,6 +7,7 @@ A = dict(x[2:].split("=", 1) for x in sys.argv if x.startswith("--") and "=" in 
 
 def main():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "boss_2_khai_hoang.blend")); s = bpy.context.scene; ra = A.get("ra", ANH); os.makedirs(ra, exist_ok=True)
+    phong_to(s.objects["Armature"], [o for o in s.objects if o.type == "MESH" and o.parent == s.objects["Armature"]], 1)          # goc may va --tam/--rong tinh theo so do goc trong khung.py
     chi = [o for o in s.objects if o.type == "MESH" and o.name.startswith(tuple(A["chi"].split(",")))] if "chi" in A else None
     for k in (int(v) for v in A.get("khung", "0").split(",")):
         s.frame_set(k)
