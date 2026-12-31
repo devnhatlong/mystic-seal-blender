@@ -188,6 +188,7 @@ def main():
     if THU: objs = ghost()
     else:
         for b in BO: q = load_part(b); objs += q; print("BO", b, len(q), "vat", sum(tris(o) for o in q), "tam giac")
+        vai_theo_giap(objs)
     (None if THU else gop()); don_luoi(objs); rig = khung_xuong(); gan(rig, objs); K = cac_dong_tac(rig); kiem(rig, K)
     if CHUP:
         s.frame_set(0); P = "_thu_" if THU else "hh_"

@@ -631,5 +631,5 @@ if THU:
     print("TONG", sum(tris(o) for o in KQ))
     if CHI:          # mon khong lam lai: lay ban da luu
         _t = {o.name for o in KQ}; [bpy.data.objects.remove(o) for o in load_part("tay") if o.name.split(".")[0] in _t]
-else: finish("tay", KQ, 24000)
+else: giap_vai_phai(KQ); finish("tay", KQ, 24000)
 bong(); chup()

@@ -179,7 +179,7 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 
 | Đoạn | Khung | Ghi chú |
 | --- | --- | --- |
-| Lấy đà | 0 đến 10 | |
+| Lấy đà | 0 đến 10 | Khuỷu tay cao hơn vai từ khung 7 đến 11 |
 | Chém | 10 đến 17 | Lưỡi chạm mục tiêu ở khung 15, nên tính sát thương ở khung 14 đến 16 |
 | Theo đà | 17 đến 23 | |
 | Thu kiếm | 23 đến 44 | Nên cho lăn hoặc nối đòn từ khoảng khung 30 |
@@ -190,7 +190,8 @@ Muốn chỉnh đòn thì sửa `don/danh_nhe_1_tk.py`:
 | --- | --- |
 | `THAN` | Hông, lưng, đầu, vai, tay khiên, bước chân, theo từng khung |
 | `MOC` | Vài điểm mà bàn tay, mũi kiếm hoặc lưỡi kiếm phải đi qua. Máy tự tìm phần còn lại của cánh tay |
-| `DANG`, `KHOP` | Khuỷu được nâng cao tới đâu, cổ tay và cẳng tay được gập, xoay tới đâu |
+| `NANG` | Cánh tay trên phải nâng **ít nhất** bao nhiêu độ (0 là buông xuôi, 90 là ngang vai). Tăng số này nếu lúc vung còn thấy kẹp nách |
+| `DANG`, `KHOP` | Cánh tay trên được nâng **nhiều nhất** bao nhiêu độ (phải lớn hơn `NANG`), cổ tay và cẳng tay được gập, xoay tới đâu |
 
 Sau đó chạy lệnh đầu để tính lại (khoảng 40 giây), rồi chạy lệnh sau để ghép vào file `.blend` (lệnh này **ghi đè** `hoang_hiep.blend`):
 

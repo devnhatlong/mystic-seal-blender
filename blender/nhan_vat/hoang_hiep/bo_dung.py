@@ -372,6 +372,64 @@ def set_weights(o, names, W):
     return o
 
 
+def giap_vai_phai(objs):
+    """Vai phai (tay kiem) phai gio khuyu cao hon vai: vom vai lat len theo bap tay o phia ngoai, cac la giap theo sat bap tay hon, de ong tay ao khong choc qua mat giap. Goi MOT lan tren ban vua dung (vai trai giu nguyen)."""
+    J = GOC["upperarm_r"]
+    for o in objs:
+        t = o.name.split(".")[0]
+        if t not in ("HH_vai_giap_r", "HH_la_vai_r"): continue
+        P = verts(o); k = o.vertex_groups["upperarm_r"].index; cu = np.array([sum(e.weight for e in v.groups if e.group == k) for v in o.data.vertices])
+        if t == "HH_vai_giap_r": x, y = J[0] - P[:, 0], P[:, 1] - J[1]; w = .13 + .53 * ss(-.045, .075, x); w = w + .55 * ss(.03, .13, y) * ss(-.05, .06, x) * (1 - w)
+        else: assert abs(cu.min() - .53) < .02, "la vai da sua trong so roi"; w = np.interp(cu, [.53, .71, .85, .95], [.70, .81, .84, .96])
+        set_weights(o, ["clavicle_r", "upperarm_r"], np.stack([1 - w, w], 1))
+
+
+def doc_trong_so(o, ten):
+    W = np.zeros((len(o.data.vertices), len(ten))); cot = {g.index: ten.index(g.name) for g in o.vertex_groups}
+    for v in o.data.vertices:
+        for e in v.groups: W[v.index, cot[e.group]] = e.weight
+    return W / W.sum(1, keepdims=True)
+
+
+def ghi_trong_so(o, ten, W):
+    np.put_along_axis(W, np.argsort(-W, 1)[:, 4:], 0, 1); W[W < .02] = 0; W /= W.sum(1, keepdims=True); j = W.max(0) > 0; set_weights(o, [n for n, a in zip(ten, j) if a], W[:, j])
+
+
+def vai_theo_giap(objs):
+    """Vai va giap quanh vai phai an theo nhau khi khuyu gio cao hon vai. Goi luc lap rap, khi da nap du bo phan (ban trong parts/ giu nguyen).
+    Co ao, ao choang: phan vat tren vom vai an theo vom. Tay ao, ao lot, bang xanh: phan nam duoi vom va cac la giap an theo giap va thut vao 9 mm, de khong loi qua mat giap."""
+    O = {o.name.split(".")[0]: o for o in objs}; vom, la = O.get("HH_vai_giap_r"), O.get("HH_la_vai_r")
+    if vom is None or la is None: return
+    for t in ("HH_co_ao", "HH_ao_choang_dai", "HH_ao_choang_ngan"):
+        if t in O: _phu_theo(O[t], vom)
+    for t in ("HH_tay_ao_r", "HH_ao_lot", "HH_bang_xanh_r"):
+        if t in O: _lot_theo(O[t], (la, vom))
+
+
+def _gan_nhat(V, ds, ten):
+    """trong so cua diem giap gan nhat va khoang cach toi no"""
+    C, W = [], []
+    for o in ds: P, w = verts(o), doc_trong_so(o, ten); F = [list(p.vertices) for p in o.data.polygons]; C += [P, np.array([P[f].mean(0) for f in F])]; W += [w, np.array([w[f].mean(0) for f in F])]
+    C, W = np.concatenate(C), np.concatenate(W); D = np.linalg.norm(V[:, None] - C[None], axis=2); return W[D.argmin(1)], D.min(1)
+
+
+def _lot_theo(o, giap):
+    ten = list(dict.fromkeys(g.name for q in (o, *giap) for g in q.vertex_groups)); V, W = verts(o), doc_trong_so(o, ten); g, d = _gan_nhat(V, giap, ten); m = ss(.13, .17, -V[:, 0]); t = ss(.06, .02, d) * m; ghi_trong_so(o, ten, W * (1 - t[:, None]) + g * t[:, None])
+    J, E = GOC["upperarm_r"], GOC["lowerarm_r"]; a = np.asarray(E) - J; a = a / np.linalg.norm(a); r = J + ((V - J) @ a)[:, None] * a - V; o.data.vertices.foreach_set("co", (V + r / np.maximum(np.linalg.norm(r, axis=1), 1e-6)[:, None] * (.009 * ss(.045, .02, d) * m)[:, None]).astype(np.float32).ravel()); o.data.update()
+
+
+def _phu_theo(co, vom):
+    ten = list(dict.fromkeys(g.name for o in (co, vom) for g in o.vertex_groups)); V, W = verts(co), doc_trong_so(co, ten); g, d = _gan_nhat(V, (vom,), ten); E = np.array([e.vertices[:] for e in co.data.edges]); nh = np.arange(len(V))
+    while True:          # tung manh roi: khoa va day xoan gan cung vao nguc thi giu nguyen
+        m = nh.copy(); np.minimum.at(m, E[:, 0], nh[E[:, 1]]); np.minimum.at(m, E[:, 1], nh[E[:, 0]])
+        if (m == nh).all(): break
+        nh = m
+    cung = np.isin(nh, [i for i in np.unique(nh) if "spine_05" in ten and W[nh == i, ten.index("spine_05")].min() > .999]); K = V[cung]; k = np.linalg.norm(V[:, None] - K[None, ::4], axis=2).min(1) if len(K) else np.full(len(V), 9.)
+    t = ss(.11, .04, d) * ss(.03, .08, -V[:, 0]) * ss(.012, .06, k) * ss(1.61, 1.56, V[:, 2]) * ss(1.38, 1.46, V[:, 2]) * ~cung; M = W * (1 - t[:, None]) + g * t[:, None]; q = np.where(t > 0)[0]; gan = np.zeros(len(V), bool); gan[q] = True
+    for _ in range(3): A = np.zeros_like(M); n = np.zeros(len(M)); np.add.at(A, E[:, 0], M[E[:, 1]]); np.add.at(A, E[:, 1], M[E[:, 0]]); np.add.at(n, E[:, 0], 1); np.add.at(n, E[:, 1], 1); M = np.where(gan[:, None], .5 * M + .5 * A / np.maximum(n, 1)[:, None], M)
+    ghi_trong_so(co, ten, M)
+
+
 def finish(part, objs, budget):
     """Kiem tra va luu cac vat cuoi cua mot bo phan vao parts/<part>.blend."""
     n = 0
