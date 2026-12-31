@@ -3,7 +3,8 @@
 Dau vao: than, hong, chan, khien da dat khoa (THAN) va vai moc bat buoc (MOC): dinh lay da, diem cham, cuoi theo da.
 May tim chuyen dong ton it suc nhat (luc quan tinh cua tay va cay kiem 1.56 kg tai vai, khuyu, co tay) ma van qua cac moc, trong gioi han khop:
 khuyu 18..126 do, van cang tay -40..72, lech co tay -14..34, gap co tay +-30, nang tay theo DANG; canh luoi di dung huong chem; khong dam vao nguoi, khien, vat ao.
-Moc: (khung, loai, gia tri, sai so). loai: tay (co tay, m) | luoi (huong mui kiem) | mui (mui kiem, m) | vmui (huong di cua mui) | tocmui (m/s) | khuyu (do gap) | van (do van cang tay) | canhtay (huong vai -> khuyu, trong nguc)
+Moc: (khung, loai, gia tri, sai so). loai: tay (co tay, m) | luoi (huong mui kiem) | mui (mui kiem, m) | vmui (huong di cua mui) | tocmui (m/s) | khuyu (do gap) | van (do van cang tay) | canhtay (huong vai -> khuyu, trong nguc) | luoin, tayn (nhu luoi, tay nhung theo truc nguc; tayn tinh tu khop vai)
+Tuy chon trong file thiet ke: NUT = cac khung dat nut dieu khien (mac dinh day 2 khung mot nut toi het theo da, roi 7 nut) ; DANG co the la [(khung, do), ...].
 """
 from khung import *
 import don_danh as DD
@@ -46,12 +47,17 @@ def bspl(F, K):
 
 # ------------------------------------------------------------------ bai toan
 class Bai:
-    def __init__(s, D, moc, dang=DANG, khop=None, nang=None):
-        """khop: {ten khop: [(khung, nho nhat, lon nhat), ...]} gioi han rieng theo thoi gian; nang: [(khung, do), ...] canh tay tren phai nang IT NHAT bay nhieu"""
+    def __init__(s, D, moc, dang=DANG, khop=None, nang=None, nut=None, dau=None, cuoi=None):
+        """khop: {ten khop: [(khung, nho nhat, lon nhat), ...]} gioi han rieng theo thoi gian; nang: [(khung, do), ...] canh tay tren phai nang IT NHAT bay nhieu; nut: khung dat nut; dau, cuoi: tu the (da giai) can khop o khung dau, cuoi (mac dinh the chien dau)"""
         s.n = D["n"]; s.moc = moc; Q = DD.goc_the(); s.F = np.arange(s.n * 4 + 1) / 4; s.dt = 1 / 120; E = {k: v for k, v in D.items() if k not in ("tay_r", "khuyu_r", "_ban_tay", "luoi", "canh", "xoan")}; s.Gs = [DD.the_o(Q, E, f)[1] for f in s.F]
-        s.g = lambda k: (np.array([G[k][0] for G in s.Gs]), np.array([G[k][1] for G in s.Gs])); s.R5, s.p5 = s.g("spine_05"); s.ps = s.g("upperarm_r")[1]; s.dang = np.interp(s.F, DANG_F[:-1] + (s.n,), dang); s.nang = np.interp(s.F, *zip(*(nang or [(0, 0)])))
-        s.A, *x = nguoc(Q["G"]); s.x0 = np.r_[0, 0, 0, x]; s.B = bspl(s.F, np.unique(np.r_[np.arange(0, 24.1, 2), np.linspace(24, s.n, 7)])); s.m = s.B.shape[1]; s.tu = np.arange(2, s.m - 2); s.kc = s.F[s.B.argmax(0)]; s.vat_can()
+        s.g = lambda k: (np.array([G[k][0] for G in s.Gs]), np.array([G[k][1] for G in s.Gs])); s.R5, s.p5 = s.g("spine_05"); s.ps = s.g("upperarm_r")[1]; s.dang = np.interp(s.F, *zip(*dang)) if np.ndim(dang) == 2 else np.interp(s.F, DANG_F[:-1] + (s.n,), dang); s.nang = np.interp(s.F, *zip(*(nang or [(0, 0)])))
+        s.A, *_ = nguoc(Q["G"]); g = D["pha"]; s.pha = g; t = max(16, min(s.n - 4, int(math.ceil(g["theo"][1] / 2)) * 2)) if "theo" in g else s.n; s.B = bspl(s.F, np.unique(np.r_[np.arange(0, t + .1, 2), np.linspace(t, s.n, max(2, min(7, int((s.n - t) / 2.5) + 1)))] if nut is None else np.array(nut, float))); s.m = s.B.shape[1]; s.tu = np.arange(2, s.m - 2); s.kc = s.F[s.B.argmax(0)]; s.vat_can()
+        a, b = (s._x(G or Q["G"]) for G in (dau, cuoi)); u = np.clip((np.arange(s.m) - 1) / (s.m - 3), 0, 1)[:, None]; s.C0 = a * (1 - u) + b * u          # duong nen: tu tu the dau sang tu the cuoi
         s.han = [(j, np.full(len(s.F), a), np.full(len(s.F), b), c) if t not in (khop or {}) else (j, *(np.interp(s.F, [k[0] for k in khop[t]], [k[i] for k in khop[t]]) for i in (1, 2)), c) for t, (j, a, b, c) in GIOI_HAN.items()]
+
+    def _x(s, G):
+        """7 goc khop cua tay phai trong tu the G"""
+        M, *x = nguoc(G); R = M @ s.A.T; w, v = np.linalg.eigh((R + R.T) / 2); k = v[:, -1]; a = math.atan2(k @ np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / 2, (np.trace(R) - 1) / 2); return np.r_[k * a, x]
 
     def vat_can(s):
         g = s.g; Rp, pp = g("pelvis"); P = lambda k: g(k)[1]; z = np.array([0, 0, 1.]); L_ = lambda x: np.einsum("tij,j->ti", Rp, np.asarray(x) - GOC["pelvis"]) + pp; hd = g("head")
@@ -73,7 +79,7 @@ class Bai:
         return np.concatenate([M(sh, 0) / SUC["s"], M(e, 1) / SUC["e"], M(w, 2) / SUC["w"]], 1)
 
     def tinh(s, X):
-        C = np.tile(s.x0, (s.m, 1)); C[s.tu] += X.reshape(len(s.tu), 7) * TL; P = s.B @ C; T = tay(P, s.R5, s.ps, s.A); R, w = T["R"], T["w"]; T.update(P=P, l=R @ KIEM["huong"], c=R @ DD.CANH, g=w + R @ (KIEM["tam"] - GOC["hand_r"]), mui=w + R @ (KIEM["mui"] - GOC["hand_r"])); return T
+        C = s.C0.copy(); C[s.tu] += X.reshape(len(s.tu), 7) * TL; P = s.B @ C; T = tay(P, s.R5, s.ps, s.A); R, w = T["R"], T["w"]; T.update(P=P, l=R @ KIEM["huong"], c=R @ DD.CANH, g=w + R @ (KIEM["tam"] - GOC["hand_r"]), mui=w + R @ (KIEM["mui"] - GOC["hand_r"])); return T
 
     def du(s, X, chi=False):
         """vecto sai so; chi=True: tra them tu the"""
@@ -81,16 +87,16 @@ class Bai:
         r += [.5 * (np.maximum(0, P[:, j] - b) + np.maximum(0, a - P[:, j])) / c for j, a, b, c in s.han] + [.002 * P[:, 6], .01 * (P[:, 5] - 12) / 6]
         A = np.einsum("tji,tjk->tik", s.R5, np.stack([T["d"], T["n"]], 2)); d, n = A[:, :, 0], A[:, :, 1]; x, z = np.array([-1., 0, 0]), np.array([0, 0, -1.]); k = np.cross(z, d); c = d @ z; b = x * c[:, None] + np.cross(k, x) + k * (k @ x)[:, None] / (1 + c)[:, None]          # xoay doc truc canh tay tren
         T["xv"] = np.degrees(np.arctan2((np.cross(b, n) * d).sum(1), (b * n).sum(1))); T["dang"] = np.degrees(np.arccos(np.clip(c, -1, 1))); r += [.5 * (np.maximum(0, T["xv"] - XOAY_VAI[1]) + np.maximum(0, XOAY_VAI[0] - T["xv"])) / 8, .5 * np.maximum(0, T["dang"] - s.dang) / 6, .5 * np.maximum(0, s.nang - T["dang"]) / 6]
-        v = s.vt(T["g"] + T["l"] * .62); u = v - T["l"] * (v * T["l"]).sum(1)[:, None]; un = np.maximum(np.linalg.norm(u, axis=1), 1e-6); co = (T["c"] * u).sum(1) / un; si = (np.cross(T["l"], T["c"]) * u).sum(1) / un; g = np.clip((un - 5) / 6, 0, 1) * ((F > 9) & (F < 22)); r += [.5 * g * si / math.sin(RAD(9)), 1.5 * g * np.maximum(0, .5 - co)]          # canh luoi di truoc
+        v = s.vt(T["g"] + T["l"] * .62); u = v - T["l"] * (v * T["l"]).sum(1)[:, None]; un = np.maximum(np.linalg.norm(u, axis=1), 1e-6); co = (T["c"] * u).sum(1) / un; si = (np.cross(T["l"], T["c"]) * u).sum(1) / un; g = np.clip((un - 5) / 6, 0, 1) * ((F > s.pha["chem"][0] - 1) & (F < s.pha["theo"][1] - 1) if "chem" in s.pha else 0 * F); r += [.5 * g * si / math.sin(RAD(9)), 1.5 * g * np.maximum(0, .5 - co)]          # canh luoi di truoc
         T["lech"] = np.degrees(np.arccos(np.clip(co, -1, 1))); T["vm"] = np.linalg.norm(s.vt(T["mui"]), axis=1)
-        V = s.lun(np.stack([T["g"] + T["l"] * .08 + T["c"] * d for d in (-.10, .10)] + [T["g"] + T["l"] * d for d in (-.12, .03, .16, .30, .44, .58, .72, .86)] + [T["w"], T["e"] * .35 + T["w"] * .65])); V[4:6, 10:] = 0; V[7:9, 10:] = 0; T["lun"] = V; T["khuyu"] = s.lun(T["e"][None])[-1, 0]; r += [np.maximum(0, V).max(0) / .03, .5 * np.maximum(0, T["khuyu"] + KHE_KHUYU) / .015]
+        V = s.lun(np.stack([T["g"] + T["l"] * .08 + T["c"] * d for d in (-.10, .10)] + [T["g"] + T["l"] * d for d in (-.12, .03, .16, .30, .44, .58, .72, .86)] + [T["w"], T["e"] * .35 + T["w"] * .65])); V[4:6, 10:] = 0; V[7:9, 10:] = 0; T["lun"] = V; T["khuyu"] = s.lun(T["e"][None])[-1, 0]; r += [np.maximum(0, V).max(0) / .03, np.maximum(0, .03 - T["mui"][:, 2]) / .02, .5 * np.maximum(0, T["khuyu"] + KHE_KHUYU) / .015]
         for f, k, gt, sai in s.moc:
-            i = int(round(f * 4)); a = {"tay": lambda: T["w"][i], "luoi": lambda: T["l"][i], "mui": lambda: T["mui"][i], "vmui": lambda: don(s.vt(T["mui"])[i]), "khuyu": lambda: P[i, 3], "van": lambda: P[i, 4], "canhtay": lambda: s.R5[i].T @ T["d"][i], "tocmui": lambda: T["vm"][i]}[k](); r.append((np.atleast_1d(a) - (don(gt) if k in ("luoi", "vmui", "canhtay") else gt)) / sai)
+            i = int(round(f * 4)); a = {"tay": lambda: T["w"][i], "luoi": lambda: T["l"][i], "mui": lambda: T["mui"][i], "vmui": lambda: don(s.vt(T["mui"])[i]), "khuyu": lambda: P[i, 3], "van": lambda: P[i, 4], "canhtay": lambda: s.R5[i].T @ T["d"][i], "luoin": lambda: s.R5[i].T @ T["l"][i], "tayn": lambda: s.R5[i].T @ (T["w"][i] - T["s"][i]), "tocmui": lambda: T["vm"][i]}[k](); r.append((np.atleast_1d(a) - (don(gt) if k in ("luoi", "vmui", "canhtay", "luoin") else gt)) / sai)
         r = np.concatenate([np.ravel(q) for q in r]); return (r, T) if chi else r
 
     def giai(s, hat=0, vong=45):
         """Levenberg-Marquardt tu mot diem xuat phat -> (nghiem, tong sai so)"""
-        k = s.kc[s.tu]; R = np.random.default_rng(hat); X = (sum(np.exp(-((k - c) / w) ** 2)[:, None] * R.normal(0, .45, 7) for c, w in ((9, 3.5), (15, 3.), (20, 4.))) if hat else np.zeros((len(k), 7))).ravel(); r = s.du(X); f = r @ r; lam, h = .3, 1e-3
+        g = s.pha if "chem" in s.pha else dict(lay_da=(0, s.n * .3), chem=(0, s.n * .5), theo=(0, s.n * .7)); k = s.kc[s.tu]; R = np.random.default_rng(hat); X = (sum(np.exp(-((k - c) / w) ** 2)[:, None] * R.normal(0, .45, 7) for c, w in ((g["lay_da"][1] - 1, 3.5), (g["chem"][1] - 2, 3.), (g["theo"][1] - 3, 4.))) if hat else np.zeros((len(k), 7))).ravel(); r = s.du(X); f = r @ r; lam, h = .3, 1e-3
         for _ in range(vong):
             J = np.stack([(s.du(X + h * e) - r) / h for e in np.eye(len(X))], 1); A, g = J.T @ J, J.T @ r; tot = 0
             for _ in range(7):
@@ -115,7 +121,12 @@ def bang(s, X):
         i = f * 4; print("%2d | %4.1f | %3.0f | %4.0f %4.0f %4.0f %4.0f | %3.0f | %3.0f | %5.2f %5.2f %5.2f | %5.2f %5.2f %5.2f | %5.2f %5.2f %5.2f | %.0f" % (f, T["vm"][i], T["lech"][i] if T["vm"][i] > 5 else 0, *P[i, 3:7], math.degrees(math.acos(np.clip(T["l"][i] @ T["f"][i], -1, 1))), T["dang"][i], *T["l"][i], *T["w"][i], *T["mui"][i], max(0, T["lun"][:, :, i].max()) * 1000))
 
 
+def bai(D, E):
+    """bai toan cua mot file thiet ke, noi dung tu the dau / cuoi khai trong D["bat_dau"], D["ket_thuc"]"""
+    return Bai(D, E["MOC"], E.get("DANG", DANG), E.get("KHOP"), E.get("NANG"), E.get("NUT"), *(DD.the_o(DD.goc_the(), DD.DON[D[k][0]], D[k][1])[1] if D.get(k) else None for k in ("bat_dau", "ket_thuc")))
+
+
 def dat_tay(D, E, hat=(5, 0, 7)):
     """D (khoa than, chan, khien), E (file thiet ke: MOC, DANG, KHOP) -> D them khoa day cua tay phai. Giai tu vai diem xuat phat, lay ban ton it suc nhat."""
-    s = Bai(D, E["MOC"], E.get("DANG", DANG), E.get("KHOP"), E.get("NANG")); K = [s.giai(h) for h in hat]; X = min(K, key=lambda k: k[1])[0]; bang(s, X); print("GIAI TAY: tong sai so tu %d diem xuat phat (cang gan nhau cang chac):" % len(K), " ".join("%.2f" % f for _, f in K))
+    s = bai(D, E); K = [s.giai(h) for h in hat]; X = min(K, key=lambda k: k[1])[0]; bang(s, X); print("GIAI TAY: tong sai so tu %d diem xuat phat (cang gan nhau cang chac):" % len(K), " ".join("%.2f" % f for _, f in K))
     return {**{k: v for k, v in D.items() if k not in ("khuyu_r", "luoi", "canh", "xoan")}, **khoa(s, X)}

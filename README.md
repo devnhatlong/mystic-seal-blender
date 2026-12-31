@@ -166,25 +166,49 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `bo_phan/` | Code dựng từng phần: `than` (giáp ngực, khăn xanh), `vat` (vạt áo, lưới xích, dây lưng), `tay`, `chan`, `dau` (mũ, mặt, mũ trùm), `vu_khi` (kiếm, khiên, vỏ kiếm), `choang` (áo choàng) |
 | `vat_lieu.py` | Vật liệu dùng chung: thép gỉ, da, vải, xích |
 | `lap_rap.py` | Ghép các phần, gắn xương, làm động tác, xuất FBX |
-| `don/` | Các đòn đánh. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
+| `don/` | 28 động tác chiến đấu. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
 | `giai_tay.py` | Tự tìm chuyển động cánh tay cầm kiếm: khớp không vượt quá sức người, lưỡi đi đúng hướng chém, không đâm vào người hay khiên |
-| `thiet_ke_don.py`, `don_danh.py` | Code tính phần còn lại của đòn đánh: thân, bước chân, khiên, áo choàng bay theo |
+| `thiet_ke_don.py`, `don_danh.py` | Code tính phần còn lại của đòn đánh: thân, bước chân, khiên, áo choàng và vạt áo bay theo |
+| `vai_mau.npz` | Số đo vạt áo và chân, `lap_rap.py` tự tạo lại mỗi lần ghép. Đừng xóa: vạt áo dựa vào nó để không bị chân đâm qua |
 | `tex/` | Ảnh vật liệu |
 | `ref/` | Ảnh thiết kế |
 | `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
 
-**Bốn động tác:** `TrinhDien` (đang bật: đứng thở, bước vào thế chiến đấu, chém một đòn, rồi quay về), `DungTho` (lặp 6 giây), `ChienDau` (lặp 4 giây), `DanhNhe1` (đòn chém nhẹ, 44 khung).
+**31 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 73 giây, `DungTho` là đứng thở (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), còn lại là 28 động tác chiến đấu ở bảng dưới.
 
-**Đòn chém `DanhNhe1`** bắt đầu và kết thúc ở thế chiến đấu, nhân vật tiến lên 42 cm. Trong `TrinhDien`, đòn nằm ở khung 336 đến 380.
+- **Xem lần lượt:** nhấn `Space`. Trên thanh thời gian có ghi tên từng cảnh, gõ số khung ở cột cuối vào ô khung hình hiện tại để nhảy tới.
+- **Xem riêng một động tác:** chọn `root`, mở **Dope Sheet**, đổi sang **Action Editor** rồi chọn tên động tác.
 
-| Đoạn | Khung | Ghi chú |
-| --- | --- | --- |
-| Lấy đà | 0 đến 10 | Khuỷu tay cao hơn vai từ khung 7 đến 11 |
-| Chém | 10 đến 17 | Lưỡi chạm mục tiêu ở khung 15, nên tính sát thương ở khung 14 đến 16 |
-| Theo đà | 17 đến 23 | |
-| Thu kiếm | 23 đến 44 | Nên cho lăn hoặc nối đòn từ khoảng khung 30 |
+| Động tác | Là gì | Số khung | Chạm mục tiêu | Lăn hoặc nối đòn từ | Di chuyển | Trong `TrinhDien` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `DanhNhe1` | Chém nhẹ 1, chéo xuống | 44 | 15 | 30 (nối `DanhNhe2` ở 22) | tới 0,42 m | 336 |
+| `DanhNhe2` | Chém nhẹ 2, trái tay | 48 | 14 | 22 | tới 0,60 m | 358 |
+| `DanhNhe3` | Chém nhẹ 3, bổ chéo | 48 | 14 | 22 | tới 0,72 m | 380 |
+| `DanhNhe4` | Chém nhẹ 4, đâm kết | 48 | 14 đến 16 | 22 | tới 0,66 m | 402 |
+| `DanhManh` | Trọng kích | 70 | 29 | 42 | tới 1,00 m | 464 |
+| `DanhTuLuc` | Trọng kích tụ lực, giữ ở khung 19 đến 47 | 104 | 61 | 77 | tới 1,35 m | 548 |
+| `ChemChay` | Chém khi đang chạy, bắt đầu giữa bước chạy | 55 | 21 | 33 | tới 2,70 m | 666 |
+| `NhayChem` | Nhảy chém xuống | 70 | 37 | 51 | tới 1,80 m | 735 |
+| `LanNe` | Lăn né | 34 | | 21 (nối `ChemLan`) hoặc 24 | tới 2,90 m | 819 |
+| `ChemLan` | Chém sau khi lăn, nối từ `LanNe` khung 21 | 46 | 11 | 22 | tới 0,70 m | 888 |
+| `NhayLui` | Nhảy lùi | 28 | | 20 | lùi 1,35 m | 948 |
+| `GioKhien`, `DoKhien`, `HaKhien` | Giơ khiên, giữ khiên (lặp), hạ khiên | 10, 120, 14 | che từ khung 7 | | đứng yên | 990 |
+| `DoTrung` | Đỡ trúng đòn | 27 | 1 | 16 | lùi 0,24 m | trong cảnh 990 |
+| `PhanDon` | Phản đòn sau khi đỡ, nối từ `DoKhien` | 62 | 22 | 34 | tới 1,00 m | trong cảnh 1071 |
+| `GatDon` | Gạt đòn bằng khiên | 36 | gạt ở 7 đến 9 | 20 | tới 0,10 m | 1188 |
+| `HucKhien` | Húc khiên | 42 | 14 đến 15 | 23 | tới 0,75 m | 1238 |
+| `DamChiMang` | Đâm chí mạng phía trước | 90 | 22 | 55 | tới 0,20 m | 1294 |
+| `DamLen` | Đâm lén sau lưng | 90 | 21 | 55 | tới 0,20 m | 1398 |
+| `VoTheDo` | Vỡ thế đỡ, quỳ choáng ở khung 27 đến 48 | 70 | 1 | 57 | lùi 0,55 m | trong cảnh 1502 |
+| `TrungNhe` | Trúng đòn nhẹ | 23 | 1 | 12 | lùi 0,20 m | 1602 |
+| `TrungNang` | Trúng đòn nặng | 50 | 0 đến 2 | 30 | lùi 0,75 m | 1639 |
+| `NgaDay` | Ngã rồi đứng dậy | 131 | 0 đến 2 | 100 | lùi 1,00 m | 1703 |
+| `DiToi`, `DiLui` | Đi tới, đi lùi trong thế thủ (lặp) | 34, 32 | | | 0,93 và 0,86 m/giây | 1848, 1929 |
+| `DiTrai`, `DiPhai` | Đi ngang quanh địch (lặp) | 26, 26 | | | 0,81 m/giây | 2006, 2071 |
 
-Muốn chỉnh đòn thì sửa `don/danh_nhe_1_tk.py`:
+Số khung tính ở 30 hình/giây. Cột "Lăn hoặc nối đòn từ" là mốc gợi ý, chưa thử trong game. Phần di chuyển nằm ở `root`, để Unreal dùng làm root motion.
+
+Muốn chỉnh một động tác thì sửa file `_tk.py` của nó trong `don/`, ví dụ `don/danh_manh_tk.py`:
 
 | Trong file | Dùng để chỉnh |
 | --- | --- |
@@ -193,12 +217,20 @@ Muốn chỉnh đòn thì sửa `don/danh_nhe_1_tk.py`:
 | `NANG` | Cánh tay trên phải nâng **ít nhất** bao nhiêu độ (0 là buông xuôi, 90 là ngang vai). Tăng số này nếu lúc vung còn thấy kẹp nách |
 | `DANG`, `KHOP` | Cánh tay trên được nâng **nhiều nhất** bao nhiêu độ (phải lớn hơn `NANG`), cổ tay và cẳng tay được gập, xoay tới đâu |
 
-Sau đó chạy lệnh đầu để tính lại (khoảng 40 giây), rồi chạy lệnh sau để ghép vào file `.blend` (lệnh này **ghi đè** `hoang_hiep.blend`):
+Sau đó chạy lệnh đầu để tính lại (khoảng 1 đến 2 phút), rồi chạy lệnh sau để ghép vào file `.blend` (khoảng 2 phút, lệnh này **ghi đè** `hoang_hiep.blend`). Mỗi lần tính lại, tay kiếm có thể xê dịch vài cm so với bản cũ dù bạn không sửa gì, nên hãy xem lại đòn đó sau khi ghép:
 
 ```powershell
-python chay.py thiet_ke_don.py danh_nhe_1
+python chay.py thiet_ke_don.py danh_manh
 python chay.py lap_rap.py
 ```
+
+**Đòn nối nhau thì phải tính lại theo thứ tự**, vì đòn sau bắt đầu từ tư thế của đòn trước:
+
+| Sửa | Tính lại tiếp |
+| --- | --- |
+| `danh_nhe_1` | `danh_nhe_2`, `danh_nhe_3`, `danh_nhe_4` |
+| `lan_ne` | `chem_lan` |
+| `do_khien` | `gio_khien`, `ha_khien`, `do_trung`, `phan_don`, `vo_the_do` |
 
 **Thay đổi trang phục** bằng cách bấm con mắt trong **Outliner**:
 
@@ -223,10 +255,10 @@ python chay.py lap_rap.py --anh
 python chay.py lap_rap.py --xuat
 ```
 
-Chỉ xuất riêng đòn chém (nhân vật kèm động tác `DanhNhe1`):
+Muốn kèm động tác khác thì thêm tên vào sau `--dong`. Ví dụ trọng kích, ra file `hoang_hiep_DanhManh.fbx`:
 
 ```powershell
-python chay.py lap_rap.py --xuat --dong DanhNhe1
+python chay.py lap_rap.py --xuat --dong DanhManh
 ```
 
 ## Lệnh cho map 1

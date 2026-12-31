@@ -8,7 +8,12 @@ mx = lambda p: np.array([-p[0], p[1], p[2]], float)
 MANNY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "xuong_manny.json")))
 GOC = {b["ten"]: V(*b["goc"]) for b in MANNY}           # goc khop cua moi xuong o the goc
 CHA = {b["ten"]: b["cha"] for b in MANNY}
-don = lambda v: np.asarray(v, float) / np.linalg.norm(v)
+def don(v): v = np.asarray(v, float); return v / math.hypot(*v.tolist())
+
+
+def cheo(a, b):
+    """Tich co huong cua hai vecto 3 chieu (nhanh hon np.cross nhieu lan)."""
+    (x, y, z), (u, v, w) = (q.tolist() if isinstance(q, np.ndarray) else q for q in (a, b)); return np.array((y * w - z * v, z * u - x * w, x * v - y * u))
 
 # ================================================================== so do cac mon (the goc), do tu anh thiet ke 200 px / m
 MU = dict(dinh=1.862, rong=.208, day_cam=1.560, mep_tren=1.690, mep_duoi=1.610, tam=V(0, -.012, 1.715), ban_le=V(.104, -.004, 1.690))     # mu tru: dinh, be ngang, lo mat tu mep_duoi toi mep_tren
@@ -36,28 +41,32 @@ TUI = V(-.150, .185, 1.000)                                                     
 
 def khung3(d, n):
     """Khung truc giao: cot 0 = d, cot 1 = n (bo phan song song d)."""
-    d = don(d); n = np.asarray(n, float); n = don(n - d * (n @ d)); return np.stack([d, n, np.cross(d, n)], 1)
+    d = don(d); n = np.asarray(n, float); n = don(n - d * (n @ d)); return np.stack([d, n, cheo(d, n)], 1)
 
 
 def xoay(truc, do):
-    a = math.radians(do); x, y, z = don(truc); K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]); return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+    a = math.radians(do); x, y, z = don(truc).tolist(); n, c = math.sin(a), math.cos(a); k = 1 - c
+    return np.array(((c + x * x * k, x * y * k - z * n, x * z * k + y * n), (y * x * k + z * n, c + y * y * k, y * z * k - x * n), (z * x * k - y * n, z * y * k + x * n, c + z * z * k)))
 
 
-def goc3(x=0, y=0, z=0): return xoay((0, 0, 1), z) @ xoay((0, 1, 0), y) @ xoay((1, 0, 0), x)
+def goc3(x=0, y=0, z=0):
+    """Xoay quanh X, roi Y, roi Z (do)."""
+    a, b, c = math.radians(x), math.radians(y), math.radians(z); p, q, r, t, u, v = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c)
+    return np.array(((r * u, q * t * u - p * v, p * t * u + q * v), (r * v, q * t * v + p * u, p * t * v - q * u), (-t, q * r, p * r)))
 
 
 NGON = ("index", "middle", "ring", "pinky")
 def _tay(s):
     """Long ban tay o the goc: phia long tay q, huong ban tay h, truc ngang ban tay (ut -> tro) t, tam cho nam can c."""
-    a, i, p, m = (GOC[k + s] for k in ("hand_", "index_01_", "pinky_01_", "middle_01_")); q = don(np.cross(i - a, p - a)) * (-1 if s == "l" else 1); h = don(m - a); t = don(i - p); t = don(t - q * (t @ q))
+    a, i, p, m = (GOC[k + s] for k in ("hand_", "index_01_", "pinky_01_", "middle_01_")); q = don(cheo(i - a, p - a)) * (-1 if s == "l" else 1); h = don(m - a); t = don(i - p); t = don(t - q * (t @ q))
     return dict(q=q, h=h, t=t, c=.30 * a + .70 * np.mean([GOC[n + "_01_" + s] for n in NGON], 0) + q * .036)
 TAY = {s: _tay(s) for s in "lr"}
 
 # kiem nam trong tay phai, kieu bat tay: can ap long ban tay, cheo tu goc ngon tro xuong go ban tay ben ut. NAM_KIEM giai bang toi uu tren luoi gang that sao cho long ban tay va ca nam ngon deu cham can (lun 1-2 mm nhu da bi ep):
 # doi = tam nam lech khoi TAY["c"] theo (h, t, q) mm; cheo, nghieng = goc truc can (do); moi ngon = (gap khop 1, 2, 3, xoe); thumb = (goc3 cua khop goc, gap khop 2, 3); khum = xuong ban tay ut / ap ut khum lai
 NAM_KIEM = dict(doi=(4.4, 8.3, -6.5), cheo=18.1, nghieng=7.3, index=(52.1, 85.6, 39.6, 2.0), middle=(71.6, 68.9, 38.3, 2.5), ring=(76.0, 45.7, 50.8, -1.0), pinky=(82.8, 37.1, 25.3, -6.4), thumb=(0.6, 24.1, 33.3, 11.5, 59.5), khum=-0.0)
-_r = TAY["r"]; _a = don(_r["t"] * math.cos(math.radians(NAM_KIEM["cheo"])) + _r["h"] * math.sin(math.radians(NAM_KIEM["cheo"]))); _a = xoay(np.cross(_a, _r["q"]), NAM_KIEM["nghieng"]) @ _a; _c = _r["c"] + np.stack([_r["h"], _r["t"], _r["q"]], 1) @ (np.array(NAM_KIEM["doi"]) / 1000)
-KIEM = dict(huong=_a, tam=_c, nuom=_c - _a * .125, chan_kiem=_c + _a * .080, mui=_c + _a * (.080 + DAI_KIEM["luoi"]), mat=None)   # mat (tinh ben duoi): phap tuyen mat phang luoi kiem; chan kiem nam doc truc np.cross(huong, mat)
+_r = TAY["r"]; _a = don(_r["t"] * math.cos(math.radians(NAM_KIEM["cheo"])) + _r["h"] * math.sin(math.radians(NAM_KIEM["cheo"]))); _a = xoay(cheo(_a, _r["q"]), NAM_KIEM["nghieng"]) @ _a; _c = _r["c"] + np.stack([_r["h"], _r["t"], _r["q"]], 1) @ (np.array(NAM_KIEM["doi"]) / 1000)
+KIEM = dict(huong=_a, tam=_c, nuom=_c - _a * .125, chan_kiem=_c + _a * .080, mui=_c + _a * (.080 + DAI_KIEM["luoi"]), mat=None)   # mat (tinh ben duoi): phap tuyen mat phang luoi kiem; chan kiem nam doc truc cheo(huong, mat)
 
 
 # ================================================================== tu the
@@ -76,13 +85,13 @@ def giai(T):
         if b == "pelvis": P[b] = P[b] + V(*T.get("hong", (0, 0, 0)))
         if b in X: R[b] = R[b] @ X[b]
         if b[:-2] == "upperarm" and s in T.get("co_tay", {}):
-            a0, b0, c0 = (GOC[k + s] for k in ("upperarm_", "lowerarm_", "hand_")); e, w = hai_doan(P[b], V(*T["co_tay"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), T["khuyu"][s]); n0, n = np.cross(b0 - a0, c0 - b0), np.cross(e - P[b], w - e)
+            a0, b0, c0 = (GOC[k + s] for k in ("upperarm_", "lowerarm_", "hand_")); e, w = hai_doan(P[b], V(*T["co_tay"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), T["khuyu"][s]); n0, n = cheo(b0 - a0, c0 - b0), cheo(e - P[b], w - e)
             R[b] = khung3(e - P[b], n) @ khung3(b0 - a0, n0).T; R["_lo" + s] = khung3(w - e, n) @ khung3(c0 - b0, n0).T
         if b[:-2] == "lowerarm" and "_lo" + s in R:
             R[b] = R.pop("_lo" + s); m = T.get("khien")
             if s == "r" and T.get("cuon_r"): R[b] = xoay(R[b] @ don(GOC["hand_r"] - GOC[b]), T["cuon_r"]) @ R[b]        # cang tay phai van theo ban tay cam kiem
             if s == "l" and "cuon" in T: R[b] = xoay(R[b] @ don(GOC["hand_l"] - GOC[b]), T["cuon"]) @ R[b]        # ngua cang tay mot goc co dinh, long ban tay om quai khien
-            elif m is not None and s == "l": f = R[b] @ don(GOC["hand_l"] - GOC[b]); u, w = (don(k - f * (k @ f)) for k in (R[b] @ KHIEN["n"], V(*m))); R[b] = xoay(f, math.degrees(math.atan2(np.cross(u, w) @ f, u @ w))) @ R[b]        # ngua cang tay de mat khien quay ve huong m
+            elif m is not None and s == "l": f = R[b] @ don(GOC["hand_l"] - GOC[b]); u, w = (don(k - f * (k @ f)) for k in (R[b] @ KHIEN["n"], V(*m))); R[b] = xoay(f, math.degrees(math.atan2(cheo(u, w) @ f, u @ w))) @ R[b]        # ngua cang tay de mat khien quay ve huong m
         if b[:-2] == "thigh" and s in T.get("co_chan", {}):
             a0, b0, c0 = (GOC[k + s] for k in ("thigh_", "calf_", "foot_")); g = V(*T["goi"][s]); e, w = hai_doan(P[b], V(*T["co_chan"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), g); f0 = V(0, -1, 0)
             R[b] = khung3(e - P[b], g) @ khung3(b0 - a0, f0).T; R["_ca" + s] = khung3(w - e, g) @ khung3(c0 - b0, f0).T
@@ -99,15 +108,15 @@ def giai(T):
         n = b[:-2].rsplit("_", 1)
         if s in T.get("nam", {}) and len(n) == 2 and isinstance(T["nam"][s], dict):          # tay cam kiem: moi ngon mot bo goc rieng
             c = T["nam"][s]; q = TAY[s]["q"]; k = n[0]; g = lambda i: GOC["%s_%02d_%s" % (k, i, s)]
-            if n[1] == "metacarpal" and k in ("ring", "pinky"): R[b] = R[b] @ xoay(np.cross(don(g(1) - GOC[b]), q), c["khum"] * (1. if k == "pinky" else .5))
+            if n[1] == "metacarpal" and k in ("ring", "pinky"): R[b] = R[b] @ xoay(cheo(don(g(1) - GOC[b]), q), c["khum"] * (1. if k == "pinky" else .5))
             elif n[1] in ("01", "02", "03") and k in c:
                 i = int(n[1]); d = don(g(i + 1) - g(i)) if i < 3 else don(g(3) - g(2))
-                if k == "thumb": R[b] = R[b] @ (goc3(*c[k][:3]) if i == 1 else xoay(np.cross(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[k][i + 1]))
-                else: R[b] = R[b] @ (xoay(q, c[k][3]) if i == 1 else np.eye(3)) @ xoay(np.cross(d, q), c[k][i - 1])
+                if k == "thumb": R[b] = R[b] @ (goc3(*c[k][:3]) if i == 1 else xoay(cheo(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[k][i + 1]))
+                else: R[b] = R[b] @ (xoay(q, c[k][3]) if i == 1 else np.eye(3)) @ xoay(cheo(d, q), c[k][i - 1])
         elif s in T.get("nam", {}) and len(n) == 2 and n[1] in ("01", "02", "03") and (n[0] in NGON or n[0] == "thumb"):
             k = int(n[1]) - 1; d = don(GOC.get("%s_%02d_%s" % (n[0], k + 2, s), 2 * GOC[b] - GOC["%s_%02d_%s" % (n[0], max(k, 1), s)]) - GOC[b]); q = TAY[s]["q"]; c = T["nam"][s]
-            if n[0] == "thumb": R[b] = R[b] @ xoay(np.cross(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[3] * (.55, .8, 1.)[k])
-            else: R[b] = R[b] @ xoay(np.cross(d, q), c[k])
+            if n[0] == "thumb": R[b] = R[b] @ xoay(cheo(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[3] * (.55, .8, 1.)[k])
+            else: R[b] = R[b] @ xoay(cheo(d, q), c[k])
     return {b: (R[b], P[b]) for b in THU_TU}
 
 
@@ -148,7 +157,7 @@ KHIEN = dict(c=GOC["lowerarm_l"] + _R.T @ (_c - _P), u=_R.T @ _u, n=_R.T @ _n, c
 THEM.append(("shield_l", "lowerarm_l", KHIEN["c"], KHIEN["c"] + KHIEN["u"] * .20)); CHA["shield_l"], GOC["shield_l"] = "lowerarm_l", KHIEN["c"]; THU_TU.append("shield_l")
 def _cuon(T):
     """Goc ngua cang tay trai (do) de truc nam cua ban tay trung truc quai khien; quai doi xung nen lay chieu xoay it hon."""
-    G = giai({**T, "cuon": 0.}); R = G["lowerarm_l"][0]; f = R @ don(GOC["hand_l"] - GOC["lowerarm_l"]); a, b = (don(x - f * (x @ f)) for x in (R @ TAY["l"]["t"], G["shield_l"][0] @ TAY["l"]["t"])); g = math.degrees(math.atan2(np.cross(a, b) @ f, a @ b)); return (g + 90) % 180 - 90
+    G = giai({**T, "cuon": 0.}); R = G["lowerarm_l"][0]; f = R @ don(GOC["hand_l"] - GOC["lowerarm_l"]); a, b = (don(x - f * (x @ f)) for x in (R @ TAY["l"]["t"], G["shield_l"][0] @ TAY["l"]["t"])); g = math.degrees(math.atan2(cheo(a, b) @ f, a @ b)); return (g + 90) % 180 - 90
 THE["chien"]["cuon"] = _cuon(THE["chien"])
 
 

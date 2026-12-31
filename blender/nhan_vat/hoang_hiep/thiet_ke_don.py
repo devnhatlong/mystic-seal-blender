@@ -36,25 +36,54 @@ def got_bu(chan, buoc, n, mong):
     return [k for i, k in enumerate(K) if i in (0, len(K) - 1) or not (K[i - 1][1] == k[1] == K[i + 1][1])]
 
 
+TRUNG = lambda k, Q: Q[k] if k in ("tay_l", "tay_r", "khuyu_l", "khuyu_r", "luoi") else (0., 0., 0.)          # gia tri cua the chien dau
+KENH = ("hong",) + DD.THAN + ("tay_l", "khuyu_l", "khien", "khien_tay", "got_l", "got_r")
+def the_don(ten, f):
+    """trang thai cac kenh cua don `ten` o khung f, tinh theo goc toa do tai khung do -> (dict kenh, cho dat chan, pha gio)"""
+    E = DD.DON[ten]; Q = DD.goc_the(); g = DD.duong_goc(E, DD.tho(E))[f]; K = {}
+    for k in KENH:
+        if k in E: K[k] = tuple(round(float(x), 5) for x in DD.cong([(a, TRUNG(k, Q) if v is None else v) for a, v in E[k]], f))
+    h = np.array(K.get("hong", (0, 0, 0)), float); K["hong"] = tuple(round(float(x), 5) for x in h - (g[0], g[1], 0)); C = {}
+    for s in "lr": w, R, _, dz, _ = DD.ban_chan(Q, {k: v for k, v in E.items() if k != "got_" + s}, s, f); F = Q["T"]["ban_chan"][s]; C[s] = (round(float(w[0] - g[0]), 4), round(float(w[1] - g[1]), 4), round(float(dz + math.degrees(math.atan2(F[1, 0], F[0, 0]))), 2))
+    return K, C, DD.pha_gio(E, f)
+
+
+def noi(D):
+    """dien khoa dau / cuoi cho don noi tiep don khac: kenh nao khong khai thi tu ve trung tinh trong 12 khung"""
+    n = D["n"]
+    for dau, khung in (("bat_dau", 0), ("ket_thuc", n)):
+        if not D.get(dau): continue
+        K, C, p = the_don(*D[dau])
+        if khung == 0: D["chan0"], D["gio0"] = C, round(float(p), 4)
+        else: K["hong"] = tuple(round(float(x), 5) for x in np.array(K["hong"]) + (*DD.dich_goc(D), 0))
+        for k in KENH:          # don kia khong dung kenh nay: no dung yen o gia tri trung tinh
+            if k in D and k not in K and not any(x[0] == khung for x in D[k]) and np.ndim(D[k][0][1]): t = (khung, None if k[:3] in ("tay", "khu") else (0., 0., 0.)); D[k] = [t] + D[k] if khung == 0 else D[k] + [t]
+        for k, v in K.items():
+            t = TRUNG(k, DD.goc_the()); L = [x for x in D.get(k, []) if x[0] != khung]; v = v[0] if len(v) == 1 else v; o = None if k[:3] in ("tay", "khu") else 0. if not np.ndim(v) else tuple(float(x) for x in np.broadcast_to(t, np.shape(v)))
+            if khung == 0: D[k] = [(0, v)] + (L or [(min(12, n * .4), o), (n, o)])
+            else: D[k] = (L or [(0, o), (max(n - 12, n * .6), o)]) + [(n, v)]
+    return D
+
+
 def nhin(E, D):
     if "NHIN" not in E: return D
     Q = DD.goc_the(); n = D["n"]; F = [float(i) for i in range(n + 1)]; K = {b: dict((f, np.array(DD.cong(D[b], f), float)) for f in F) for b in ("neck_01", "head")}
     def huong(D, f): fw = DD.the_o(Q, D, f)[1]["head"][0] @ V(0, -1, 0); return np.array([math.degrees(math.atan2(fw[0], -fw[1])), math.degrees(math.asin(fw[2]))])
-    g0 = huong(D, 0.)
+    g0, g1 = huong(D, 0.), huong(D, float(n))          # None = nhin nhu o khung dau / khung cuoi
     for f in F[1:-1]:
-        t = np.array(DD.cong([(k, g0 if v is None else v) for k, v in E["NHIN"]], f), float)
+        t = np.array(DD.cong([(k, (g0 if k < n / 2 else g1) if v is None else v) for k, v in E["NHIN"]], f), float)
         for _ in range(6):
             D1 = dict(D); D1["neck_01"] = [(f, K["neck_01"][f])]; D1["head"] = [(f, K["head"][f])]; e = t - huong(D1, f)
             K["neck_01"][f] += (-.4 * e[1], 0, .4 * e[0]); K["head"][f] += (-.6 * e[1], 0, .6 * e[0])
-    for b in K: D[b] = [(int(f), tuple(round(float(x), 2) for x in K[b][f]) if 0 < f < n else (0, 0, 0)) for f in F]
+    for b in K: D[b] = [(int(f), tuple(round(float(x), 2) for x in K[b][f])) for f in F]
     return D
 
 
 def ghi(D, p, dau):
-    s = "# %s\nDON = dict(ten=%r, n=%d, tien=%r, pha=%r,\n" % (dau, D["ten"], D["n"], D["tien"], D["pha"])
-    s += ",\n".join("    %s=%r" % (k, v) for k, v in D.items() if k not in ("ten", "n", "tien", "pha")) + ")\n"; open(p, "w", encoding="utf8").write(s)
+    t = ("ten", "n", "tien", "dich", "lap", "dat", "bat_dau", "ket_thuc", "pha"); s = "# %s\nDON = dict(%s,\n" % (dau, ", ".join("%s=%r" % (k, D[k]) for k in t if k in D))
+    s += ",\n".join("    %s=%r" % (k, v) for k, v in D.items() if k not in t) + ")\n"; open(p, "w", encoding="utf8", newline="\n").write(s)
 
 
 if __name__ == "__main__":
     ten = sys.argv[sys.argv.index("--") + 1]; d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "don", ten); E = runpy.run_path(d + "_tk.py")
-    D = GT.dat_tay(nhin(E, dict(E["THAN"])), E, E.get("HAT", (5, 0, 7))); ghi(D, d + ".py", E["GHI"]); DD.kiem(runpy.run_path(d + ".py")["DON"]); print("DA GHI don/%s.py" % ten)
+    D = GT.dat_tay(nhin(E, noi(dict(E["THAN"]))), E, E.get("HAT", (5, 0, 7))); ghi(D, d + ".py", E["GHI"]); DD.kiem(runpy.run_path(d + ".py")["DON"]); print("DA GHI don/%s.py" % ten)

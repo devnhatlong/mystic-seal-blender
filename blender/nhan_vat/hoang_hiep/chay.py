@@ -1,5 +1,6 @@
 """Chay mot script trong Blender, toi da 3 Blender cung luc de khong day may:  python chay.py bo_phan/chan.py [tham so]"""
 import subprocess, sys, os, time, tempfile, ctypes
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1"); os.environ.setdefault("OMP_NUM_THREADS", "1")          # ma tran nho: nhieu luong chi tranh nhau may
 BL = r"D:\Blender Foundation\Blender 5.2\blender.exe"; HERE = os.path.dirname(os.path.abspath(__file__)); L = os.path.join(tempfile.gettempdir(), "boss_blender_%d.khoa")
 
 
