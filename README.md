@@ -151,6 +151,50 @@ Nếu sửa `dau`, `nguc` hoặc `choang` thì chạy thêm lệnh này trước
 python chay.py bo_phan/lung.py xep
 ```
 
+## Nhân vật: Hoang Hiệp
+
+Hiệp sĩ lang thang (The Vagrant Knight): cao 1,86 m tới đỉnh mũ, khoảng 111.000 tam giác. Dùng **đúng bộ xương của nhân vật đang điều khiển trong game** (Manny), thêm xương cho áo choàng, vạt áo, dây thừng, khăn, kính mũ, kiếm, khiên và vỏ kiếm. Chưa đưa sang Unreal.
+
+![Hoang Hiệp đặt cạnh bản thiết kế](blender/nhan_vat/hoang_hiep/anh/hh_chien.png)
+
+Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `hoang_hiep.blend` | Nhân vật hoàn chỉnh. Nhấn `Z` chọn **Material Preview** để xem màu, `Space` để xem động tác |
+| `khung.py` | Tỉ lệ, bộ xương, các thế đứng |
+| `bo_phan/` | Code dựng từng phần: `than` (giáp ngực, khăn xanh), `vat` (vạt áo, lưới xích, dây lưng), `tay`, `chan`, `dau` (mũ, mặt, mũ trùm), `vu_khi` (kiếm, khiên, vỏ kiếm), `choang` (áo choàng) |
+| `vat_lieu.py` | Vật liệu dùng chung: thép gỉ, da, vải, xích |
+| `lap_rap.py` | Ghép các phần, gắn xương, làm động tác, xuất FBX |
+| `tex/` | Ảnh vật liệu |
+| `ref/` | Ảnh thiết kế |
+| `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
+
+**Ba động tác:** `TrinhDien` (đang bật: đứng thở, bước vào thế chiến đấu, rồi quay về), `DungTho` (lặp 6 giây), `ChienDau` (lặp 4 giây).
+
+**Thay đổi trang phục** bằng cách bấm con mắt trong **Outliner**:
+
+| Muốn | Ẩn | Hiện |
+| --- | --- | --- |
+| Áo choàng ngắn như hình sau lưng của bản thiết kế | `HH_ao_choang_dai` | |
+| Đội mũ trùm vải thay mũ sắt | `HH_mu`, `HH_kinh_mu` | `HH_mu_trum` |
+
+**Hạ kính mũ:** chọn `root`, nhấn `Ctrl + Tab` vào **Pose Mode**, chọn xương `visor`, rồi gõ `R` `X` `X` `-40` và `Enter`. Số dương thì kính hất lên trên. Các động tác không đụng tới xương này, nên kính giữ nguyên khi chạy.
+
+**Sửa bằng code:** chạy ở thư mục `blender/nhan_vat/hoang_hiep`. Dựng lại phần đã sửa, rồi `choang` (áo choàng được thả rơi lên các phần kia nên phải làm sau), rồi ghép lại. Lệnh ghép **ghi đè** `hoang_hiep.blend`, mất những gì bạn sửa tay trong đó.
+
+```powershell
+python chay.py bo_phan/tay.py
+python chay.py bo_phan/choang.py
+python chay.py lap_rap.py --anh
+```
+
+**Xuất FBX** từ file `.blend` đang có, kể cả phần sửa tay:
+
+```powershell
+python chay.py lap_rap.py --xuat
+```
+
 ## Lệnh cho map 1
 
 Chạy ở thư mục gốc của project (PowerShell):
