@@ -483,3 +483,48 @@ def shoot(name, view="front", px=900, center=None, width=None, dir=None, compare
         a = bpy.data.images.load(p); b = bpy.data.images.load(os.path.join(REF, ref)); k = a.size[1] / b.size[1]; b.scale(int(b.size[0] * k), a.size[1]); q = np.concatenate([pixels(b), pixels(a)], 1); i = bpy.data.images.new("_c", q.shape[1], q.shape[0]); i.pixels.foreach_set(q.ravel()); save_png(i, p)
         for x in (a, b, i): bpy.data.images.remove(x)
     print("ANH", p); return p
+
+
+def va_goc_ngon(ten, O):
+    """Goc ngon tay cua gang bi vui trong long ban tay luc nuong nen anh phap tuyen o do hong (vet den khi ngon gap, goc lo ra). Chep be mat tu doan ngay phia duoi cua chinh ngon do. O: luoi (hoac danh sach luoi) mang UV cua gang."""
+    U = []
+    for o in (O if isinstance(O, (list, tuple)) else [O]):
+        me = o.data; g = {v.index: v.name for v in o.vertex_groups}; n = [max(((x.weight, g[x.group]) for x in v.groups), default=(0, ""))[1] for v in me.vertices]; uv = me.uv_layers[0].data; k = {v.index: v.name.split("_")[0] for v in o.vertex_groups}
+        da, dao = {}, []; ke = [[] for _ in me.vertices]
+        for e in me.edges: a, b = e.vertices; ke[a].append(b); ke[b].append(a)
+        for v in range(len(me.vertices)):
+            if v in da: continue
+            st = [v]; da[v] = len(dao); C = [v]
+            while st:
+                for w in ke[st.pop()]:
+                    if w not in da: da[w] = len(dao); st.append(w); C.append(w)
+            t = [n[c].split("_")[0] for c in C]; f = max(set(t), key=t.count); dao.append(f if f in NGON + ("thumb",) and t.count(f) > .5 * len(C) and any(n[c].split("_")[0] == f and "_03_" in n[c] for c in C) else None)
+        for f in range(len(dao)):
+            if dao[f] is None: continue
+            F = [p for p in me.polygons if da[p.vertices[0]] == f]; cha = {}          # chi lay manh UV lon nhat (bo nap dau ngon)
+            def goc_(x):
+                while cha.setdefault(x, x) != x: x = cha[x]
+                return x
+            K = lambda l: (me.loops[l].vertex_index, round(uv[l].uv[0], 5), round(uv[l].uv[1], 5))
+            for p in F:
+                for l in p.loop_indices: cha[goc_(K(l))] = goc_(K(p.loop_start))
+            N_ = [goc_(K(p.loop_start)) for p in F]; m = max(set(N_), key=N_.count); L = [l for p, x in zip(F, N_) if x == m for l in p.loop_indices]; U.append((dao[f], np.array([uv[l].uv[:] for l in L]), np.array([n[me.loops[l].vertex_index] for l in L])))
+    D = lambda k: os.path.join(TEX, "%s_%s.png" % (ten, k)); I = {k: bpy.data.images.load(D(k), check_existing=False) for k in ("N", "BC", "ORM")}; A = {k: pixels(i).copy().reshape(i.size[1], i.size[0], -1) for k, i in I.items()}; S = A["N"].shape[0]; tong = 0
+    for f, P, W in U:
+        x0, y0 = np.floor(P.min(0) * S).astype(int); x1, y1 = np.ceil(P.max(0) * S).astype(int)
+        if x1 - x0 < 20 or y1 - y0 < 20: continue
+        goc, ngoai = P[[w.startswith("hand") or "_01_" in w for w in W]].mean(0), P[["_03_" in w for w in W]].mean(0); tr = int(np.argmax(np.abs(ngoai - goc))); chieu = 1 if ngoai[tr] > goc[tr] else -1          # tr: truc UV chay doc ngon (0 = x, 1 = y)
+        a = A["N"][y0:y1, x0:x1, :3]; h = (a[..., 2] < .70) | (np.abs(a - (.5, .5, 1)).max(-1) < .006); h = h if tr == 1 else h.T; h = h if chieu > 0 else h[::-1]; nua = h.shape[0] // 2; h[nua:] = False
+        for _ in range(3): h = h | np.roll(h, 1, 1) | np.roll(h, -1, 1) | np.roll(h, 1, 0) | np.roll(h, -1, 0); h[nua + 4:] = False
+        if not h.any(): continue
+        idx = np.arange(h.shape[0])[:, None].repeat(h.shape[1], 1); lay = idx.copy(); xau = h.copy()
+        for b in range(1, 40):
+            if not xau.any(): break
+            q = idx + 9 * b; ok = xau & (q < h.shape[0] - 2); t = np.zeros_like(xau); r, c = np.nonzero(ok); t[r, c] = ~h[q[r, c], c]; lay[t] = q[t]; xau &= ~t
+        for k in A:
+            b = A[k][y0:y1, x0:x1]; b = b if tr == 1 else b.transpose(1, 0, 2); b = b if chieu > 0 else b[::-1]; c = np.arange(h.shape[1])[None].repeat(h.shape[0], 0); b[...] = b[lay, c].copy()
+        tong += int(h.sum()); print("  %-7s o UV %s truc %d: va %.0f%%" % (f, (x0, y0, x1, y1), tr, 100 * h.mean()))
+    for k, i in I.items(): i.pixels.foreach_set(A[k].astype(np.float32).ravel()); save_png(i, D(k)); bpy.data.images.remove(i)
+    for i in bpy.data.images:
+        if os.path.basename(i.filepath).startswith(ten + "_"): i.reload()
+    print("VA GOC NGON %s: %d diem anh" % (ten, tong))

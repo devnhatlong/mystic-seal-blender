@@ -167,7 +167,8 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `vat_lieu.py` | Vật liệu dùng chung: thép gỉ, da, vải, xích |
 | `lap_rap.py` | Ghép các phần, gắn xương, làm động tác, xuất FBX |
 | `don/` | Các đòn đánh. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
-| `thiet_ke_don.py`, `don_danh.py` | Code tính đòn đánh: cánh tay, lưỡi kiếm, bước chân, áo choàng bay theo |
+| `giai_tay.py` | Tự tìm chuyển động cánh tay cầm kiếm: khớp không vượt quá sức người, lưỡi đi đúng hướng chém, không đâm vào người hay khiên |
+| `thiet_ke_don.py`, `don_danh.py` | Code tính phần còn lại của đòn đánh: thân, bước chân, khiên, áo choàng bay theo |
 | `tex/` | Ảnh vật liệu |
 | `ref/` | Ảnh thiết kế |
 | `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
@@ -183,7 +184,15 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | Theo đà | 17 đến 23 | |
 | Thu kiếm | 23 đến 44 | Nên cho lăn hoặc nối đòn từ khoảng khung 30 |
 
-Muốn chỉnh đòn thì sửa `don/danh_nhe_1_tk.py`, chạy lệnh đầu để tính lại, rồi chạy lệnh sau để ghép vào file `.blend` (lệnh này **ghi đè** `hoang_hiep.blend`):
+Muốn chỉnh đòn thì sửa `don/danh_nhe_1_tk.py`:
+
+| Trong file | Dùng để chỉnh |
+| --- | --- |
+| `THAN` | Hông, lưng, đầu, vai, tay khiên, bước chân, theo từng khung |
+| `MOC` | Vài điểm mà bàn tay, mũi kiếm hoặc lưỡi kiếm phải đi qua. Máy tự tìm phần còn lại của cánh tay |
+| `DANG`, `KHOP` | Khuỷu được nâng cao tới đâu, cổ tay và cẳng tay được gập, xoay tới đâu |
+
+Sau đó chạy lệnh đầu để tính lại (khoảng 40 giây), rồi chạy lệnh sau để ghép vào file `.blend` (lệnh này **ghi đè** `hoang_hiep.blend`):
 
 ```powershell
 python chay.py thiet_ke_don.py danh_nhe_1

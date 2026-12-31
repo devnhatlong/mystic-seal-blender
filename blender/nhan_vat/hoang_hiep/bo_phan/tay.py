@@ -288,7 +288,7 @@ LE = dict(index=(.0015, .0050, .0060, .0050), middle=(.0015, .0055, .0070, .0060
 
 # CN: do lech them ve phia mu tay (m, tai khop 1, 2, 3, dau) va phan CUON ma thit gang nhan tu tung dot xuong (01, 02, 03) cho tay phai / trai. Xuong ngon trong THE nam chat hon can kiem 35 mm va quai khien nen neu theo tron thi dau ngon
 # giua, ap ut chui het vao can; so duoi day giai bang toi uu (truc ngon cach truc can = ban kinh can + ban kinh ngon - 2 mm, cac ngon ke nhau khong long, khong ho). The goc khong doi.
-CN = dict(index=((.0030, .0060, .0055, .0035), (1., .83, .85), (.97, 1., .95)), middle=((.0025, .0045, .0045, .0045), (1., .55, .95), (1., .92, .50)), ring=((0, -.0010, -.0038, .0044), (.85, .78, .50), (.97, .86, .50)), pinky=((0, -.0008, -.0038, -.0040), (.86, 1., 1.), (.88, .95, .90)))
+CN = dict(index=((.0030, .0060, .0055, .0035), (1., 1., 1.), (.97, 1., .95)), middle=((.0025, .0045, .0045, .0045), (1., 1., 1.), (1., .92, .50)), ring=((0, -.0010, -.0038, .0044), (1., 1., 1.), (.97, .86, .50)), pinky=((0, -.0008, -.0038, -.0040), (1., 1., 1.), (.88, .95, .90)))          # tay phai: thit theo tron xuong, goc tung ngon da giai rieng o khung.NAM_KIEM
 
 
 _d = don(NG["thumb"][2] - NG["thumb"][1]); _u = don(hz * .75 + (GOC["pinky_01_l"] - GOC["index_01_l"]) * 6); NC = np.cross(_d, don(_u - _d * (_u @ _d))); LN = np.array([0, .003, .011, .018])          # ngon cai: thit cong ve phia ngon tro (trong THE xuong ngon cai chia ra ngoai nam tay)
@@ -314,10 +314,17 @@ BANT = np.array([          # x, tam y, nua rong, day phia mu, day phia long. x <
     (-.0376, 0, .0082, .0082, .0082), (-.0320, 0, .0214, .0214, .0214), (-.0235, 0, .0305, .0305, .0305), (-.0135, 0, .0361, .0361, .0361), (-.0050, 0, .0382, .0378, .0380), (.0010, 0, .0375, .0355, .0365), (.0080, .001, .0357, .0300, .0320), (.022, .004, .0370, .0228, .0262), (.044, .0085, .0415, .0183, .0218), (.066, .0110, .0450, .0168, .0180), (.084, .0115, .0470, .0160, .0160), (.0945, .0115, .0455, .0135, .0130), (.1005, .0115, .0400, .0080, .0080)])
 
 
+def noi_mep(P, mep=-.008, giua=.050, h0=-.080, h1=-.025, dem=.011):
+    """Noi canh ban tay phia ngon ut cho boc lay khop ngon ut (khong noi thi khop nam ngoai ban tay ca 2 cm, nhin nhu ngon ut khong thuoc ban tay), va don them mieng thit o goc ngon ut phia long ban tay cho sat can kiem.
+    mep: vi tri canh ban tay so voi tam khop, giua: tu day tro ra moi noi, h0..h1: noi dan tu co tay toi khop, dem: mieng thit day bao nhieu."""
+    T = TAY["l"]; h = don(T["h"]); t = don(T["t"] - h * (T["t"] @ h)); q = np.cross(h, t); q = q if q @ T["q"] > 0 else -q; Q = P - GOC["pinky_01_l"]; k = np.clip((giua - Q @ t) / (giua - .007), 0, None)
+    P = P - t * ((.007 - mep) * ss(h0, h1, Q @ h) * np.where(k < 1, k ** 1.5, k))[..., None]; Q = P - GOC["pinky_01_l"]; return P + q * (dem * np.exp(-((Q @ h + .002) / .016) ** 2 - ((Q @ t - .004) / .026) ** 2) * ss(-.002, .008, Q @ q))[..., None]
+
+
 def ban_tay(x, n, no_=0.):
     """Ban tay (khong ngon) dang ong det tu cua gang toi goc ngon: X (m, n, 3), goc 0 = mu tay."""
     B = np.stack([np.interp(x, BANT[:, 0], BANT[:, i]) if len(x) < 30 else spline_deu(x, BANT[:, 0], BANT[:, i]) for i in range(1, 5)], 1); q = np.linspace(0, 2 * np.pi, n, False); c, s = np.cos(q), np.sin(q); p = 2 + 1.0 * ss(.0, .05, x)[:, None]; F = (np.abs(c)[None] ** p + np.abs(s)[None] ** p) ** (-1 / p)
-    y = B[:, :1] + B[:, 1:2] * s[None] * F * (1 + no_); z = -np.where(c > 0, B[:, 2:3], B[:, 3:4]) * c[None] * F * (1 + no_); w = ss(.01, .09, x)[:, None]; xx = x[:, None] + (np.interp(y, _y, _x) - X0) * w; z = z + np.interp(y, _y, _z) * w; return ra_(np.stack([np.broadcast_to(xx, y.shape), y, z], -1))
+    y = B[:, :1] + B[:, 1:2] * s[None] * F * (1 + no_); z = -np.where(c > 0, B[:, 2:3], B[:, 3:4]) * c[None] * F * (1 + no_); w = ss(.01, .09, x)[:, None]; xx = x[:, None] + (np.interp(y, _y, _x) - X0) * w; z = z + np.interp(y, _y, _z) * w; return noi_mep(ra_(np.stack([np.broadcast_to(xx, y.shape), y, z], -1)))
 
 
 def spline_deu(x, X, Y): o = np.interp(np.linspace(X[0], X[-1], 400), X, Y); o = _mem(o, 40); return np.interp(x, np.linspace(X[0], X[-1], 400), o)
@@ -336,11 +343,19 @@ def w_ban_tay(P, ben="l"):
     y = vao(P)[:, 1]; T = ("pinky", "ring", "middle", "index"); A = np.array([1 - ss(-.0, .013, np.abs(y - XK[k][1])) if 0 else np.exp(-((y - XK[k][1]) / .0085) ** 2) for k in T]).T + 1e-6; A /= A.sum(1, keepdims=True); W = np.stack([ss(-.0110, .0110, (P - NG[k][0]) @ huong_ngon(k)[1][0]) * CN[k][1 if ben == "r" else 2][0] for k in T], 1) * A; return ["hand_l"] + [k + "_01_l" for k in T], np.c_[1 - W.sum(1), W]
 
 
+def thu_goc(X, k):
+    """Thu hai vong goc cua ong ngon vao long ban tay: ngon gap 80 do quanh can kiem thi goc ngon khong loi ra nhu bi cat ."""
+    X = X.copy()
+    for i, (f, dich) in enumerate(GOC_NGON.get(k, GOC_NGON["khac"])): c = X[i].mean(0); X[i] = c + (X[i] - c) * f + ra_(np.array([0, dich, 0])) - ra_(np.zeros(3))
+    return X
+GOC_NGON = dict(khac=((.55, 0), (.93, 0)))
+
+
 def gang():
     lo, w = [vo("bant_lo", ban_tay(np.array([-.0376, -.0320, -.0235, -.0135, -.0050, .0010, .0080, .022, .044, .066, .084, .0945, .1005]), 24))], [w_ban_tay]
     for k in NG:
         L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(NG[k], axis=0), axis=1))]; e = L[-1] + .0045; r = BK[k][3]
-        xs = np.r_[-.016 if k != "thumb" else -.012, -.007, 0, .007, L[1] * .5, L[1] - .0075, L[1] - .0025, L[1] + .0025, L[1] + .0075, (L[1] + L[2]) / 2 if k in ("middle", "ring", "thumb") else [], L[2] - .0060, L[2], L[2] + .0060, e - r, e - r * .5, e - r * .12]; X = ong_ngon(k, np.asarray(xs, float), 12); lo.append(vo("ng_%s_lo" % k, X)); w.append(lambda P, ben="l", k=k: w_ngon(k, P, ben))
+        xs = np.r_[-.016 if k != "thumb" else -.012, -.007, 0, .007, L[1] * .5, L[1] - .0075, L[1] - .0025, L[1] + .0025, L[1] + .0075, (L[1] + L[2]) / 2 if k in ("middle", "ring", "thumb") else [], L[2] - .0060, L[2], L[2] + .0060, e - r, e - r * .5, e - r * .12]; X = thu_goc(ong_ngon(k, np.asarray(xs, float), 12), k); lo.append(vo("ng_%s_lo" % k, X)); w.append(lambda P, ben="l", k=k: w_ngon(k, P, ben))
     ghi("HH_gang_l", lo, None if NAN else cao_gang(), w)
 
 
@@ -590,7 +605,7 @@ def lam():
         if len(L) > 1 and len(L) == len(hi): nhom += [(a, [b]) for a, b in zip(L, hi)]
         else: nhom.append((L, hi))
     for lo, hi in nhom: print("%-12s thap %5d  cao %7d" % ((lo[0] if isinstance(lo, list) else lo).name, sum(tris(o) for o in (lo if isinstance(lo, list) else [lo])), sum(tris(o) for o in hi)))
-    bao_ = lambda *a: print("%.0fs" % (time.time() - T0), *a); bao_("dung xong, bat dau nuong"); G = nuong_tach(TEN_ANH, nhom, CO, .006, ao=24 if CO > 1100 else 8); va_anh(TEN_ANH); bao_("nuong xong")
+    bao_ = lambda *a: print("%.0fs" % (time.time() - T0), *a); bao_("dung xong, bat dau nuong"); G = nuong_tach(TEN_ANH, nhom, CO, .006, ao=24 if CO > 1100 else 8); va_anh(TEN_ANH); va_goc_ngon(TEN_ANH, G); bao_("nuong xong")
     for _, hi in nhom:
         for o in hi: bpy.data.objects.remove(o)
     R = []
