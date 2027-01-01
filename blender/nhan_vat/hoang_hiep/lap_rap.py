@@ -2,13 +2,13 @@
 Chay:  python chay.py lap_rap.py [--thu: dung khoi tho, khong luu .blend]  [--anh: chup]
 --xuat [--dong DanhNhe1]: khong ghep lai, chi xuat hoang_hiep.fbx (cm, bo xuong Manny) tu file .blend dang co, ke ca phan sua tay. Chay khong co --xuat se GHI DE hoang_hiep.blend.
 Thu tu dung lai: than, vat, tay, chan, dau, vu_khi (truoc sau tuy y) -> choang (vai duoc tha roi len cac bo phan kia) -> lap_rap.
-Dong tac: DungTho (lap 6 giay), ChienDau (lap 4 giay), moi don trong don/ mot dong tac rieng (goc di chuyen theo; xem don_danh.py), TrinhDien (dang gan: dung tho -> vao the chien dau -> lan luot tung canh trong CANH -> ve lai)."""
+Dong tac: DungTho (lap 6 giay), ChienDau (lap 4 giay), VeDungTho (the thu -> dung tho), GioKhienDung (dung tho -> gio khien), moi don trong don/ mot dong tac rieng (goc di chuyen theo; xem don_danh.py), TrinhDien (dang gan: dung tho -> vao the chien dau -> lan luot tung canh trong CANH -> ve lai)."""
 from bo_dung import *
 from bo_dung import _light
 THU, CHUP = "--thu" in sys.argv, "--anh" in sys.argv
 BO = ("than", "vat", "tay", "chan", "dau", "vu_khi", "choang")
 TEN = "hoang_hiep"; FPS = 30; TAU = 2 * math.pi
-NHIP = {"DungTho": 180, "ChienDau": 120}
+NHIP = {"DungTho": 180, "ChienDau": 120, "VeDungTho": 44, "GioKhienDung": 14}
 S = lambda t, n, ph=0.: math.sin(TAU * (n * t + ph))
 
 
@@ -185,11 +185,20 @@ def luu_mau_vai(objs):
     np.savez_compressed(os.path.join(HERE, "vai_mau.npz"), xuong=np.array(X), S=S.astype("f4"), N=N.astype("f4"), WS=WS.astype("f4"), T=np.concatenate([t[0] for t in T]).astype("f4"), WT=np.concatenate([t[2] for t in T]).astype("f4")); print("MAU vai:", len(S), "diem vat ao,", sum(len(t[0]) for t in T), "diem chan")
 
 
+def dung(ten):
+    """Cac dong tac dung: DungTho (tha long, lap), ChienDau (the thu, lap), VeDungTho (tu the thu ha kiem, buoc tung chan ve tha long), GioKhienDung (dang tha long gio khien len: khien len truoc, hai chan buoc ra theo)."""
+    import don_danh as DD
+    m, c = day_du("mau"), day_du("chien"); a, b, n = NHIP["DungTho"], NHIP["ChienDau"], NHIP["VeDungTho"]
+    def gio(k):
+        A = {**tho(m, 0.), "cuon_r": 0.}; B = DD.the_o(DD.goc_the(), DD.DON["DoKhien"], 0)[0]; T, C = chan_di(A, B, min(1., k * 1.5)), chan_di(A, B, k); T["co_chan"], T["ban_chan"] = C["co_chan"], C["ban_chan"]; return T
+    T = {"DungTho": lambda k: tho(m, k / a % 1), "ChienDau": lambda k: chien(c, k / b % 1), "VeDungTho": lambda k: chan_di(chien(c, k / b % 1), tho(m, (k - n) / a % 1), k / n), "GioKhienDung": lambda k: gio(k / NHIP["GioKhienDung"])}[ten]; return [giai(T(k)) for k in range(NHIP[ten] + 1)]
+
+
 def cac_dong_tac(rig):
     import don_danh as DD
-    m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, 44, 14
-    A = [giai(tho(m, k / a % 1)) for k in range(a + 1)]; B = [giai(chien(c, k / b % 1)) for k in range(b + 1)]; K = A[:-1] + [giai(chan_di(tho(m, k / a % 1), chien(c, (k - D) / b % 1), k / D)) for k in range(D)] + B[:-1]; nhan = [("dung tho", 0), ("vao the", a), ("chien dau", a + D)]
-    dong_tac(rig, "DungTho", A); dong_tac(rig, "ChienDau", B)
+    m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, NHIP["VeDungTho"], 14
+    A, B = dung("DungTho"), dung("ChienDau"); K = A[:-1] + [giai(chan_di(tho(m, k / a % 1), chien(c, (k - D) / b % 1), k / D)) for k in range(D)] + B[:-1]; nhan = [("dung tho", 0), ("vao the", a), ("chien dau", a + D)]
+    dong_tac(rig, "DungTho", A); dong_tac(rig, "ChienDau", B); [dong_tac(rig, t, dung(t)) for t in ("VeDungTho", "GioKhienDung")]
     for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.DON[t].get("the") == "khong" and not DD.DON[t].get("cam")); NHIP[t] = q["n"]
     co = lambda M: all(isinstance(x, int) or (x if isinstance(x, str) else x[0]) in DD.DON.f for x in M); AN = [False] * len(K)
     for ten, M in CANH:

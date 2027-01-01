@@ -54,7 +54,7 @@ def nhay_chem_khong():
 
 def dong(ten):
     import don_danh as DD
-    ten = ten or ["DungTho", "ChienDau", *DD.DON, "NhayChemKhong"]; goc = DD.don_da_tinh; K = nhay_chem_khong() if "NhayChemKhong" in ten else None; DD.don_da_tinh = lambda t: K if t == "NhayChemKhong" else goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac()
+    ten = ten or [*C.DUNG, *DD.DON, "NhayChemKhong"]; goc = DD.don_da_tinh; K = nhay_chem_khong() if "NhayChemKhong" in ten else None; DD.don_da_tinh = lambda t: K if t == "NhayChemKhong" else goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac()
 
 
 def luoi_bac():

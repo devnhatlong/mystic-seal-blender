@@ -178,7 +178,7 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `ref/` | Ảnh thiết kế |
 | `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
 
-**81 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 188 giây, `DungTho` là đứng thở khi cầm kiếm khiên (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), còn lại là 78 động tác ở các bảng dưới.
+**83 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 188 giây, `DungTho` là đứng thở khi cầm kiếm khiên (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), `VeDungTho` (44 khung) là hạ kiếm từ thế chiến đấu về đứng thở, `GioKhienDung` (14 khung) là đang đứng thở mà giơ khiên lên. Hai động tác này không nằm trong `TrinhDien`. Còn lại là 78 động tác ở các bảng dưới.
 
 - **Xem lần lượt:** nhấn `Space`. Trên thanh thời gian có ghi tên từng cảnh, gõ số khung ở cột cuối vào ô khung hình hiện tại để nhảy tới. Diễn xong mỗi cảnh, nhân vật được đưa về chỗ cũ. Riêng cảnh đi bộ và chạy thì diễn tại chỗ.
 - **Xem riêng một động tác:** chọn `root`, mở **Dope Sheet**, đổi sang **Action Editor** rồi chọn tên động tác.
@@ -296,6 +296,8 @@ Sau đó chạy lệnh đầu để tính lại (khoảng 1 đến 2 phút), r�
 python chay.py thiet_ke_don.py danh_manh
 python chay.py lap_rap.py
 ```
+
+**Muốn chạy mạnh hoặc nhẹ hơn** thì sửa `don/chay_tk.py`, `don/chay_nhanh_tk.py`. Mỗi kênh viết là `(giá trị giữa, biên độ, khung đạt đỉnh, ...)`: số đầu trong `spine_01`, `spine_03`, `spine_05` là độ đổ người về trước, hai số đầu trong `canh_r` là tay kiếm ở phía trước hay phía sau và đánh xa bao nhiêu độ, `canh_l` là tay khiên. Chân và hông lấy từ bản tay không.
 
 **Đòn nối nhau thì phải tính lại theo thứ tự**, vì đòn sau bắt đầu từ tư thế của đòn trước:
 

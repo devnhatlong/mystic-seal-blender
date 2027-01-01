@@ -9,6 +9,9 @@ A_ = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RA = A_[A_.index("--ra") + 1] if "--ra" in A_ else os.path.normpath(os.path.join(HERE, "..", "dong_tac_chung"))
 
 
+DUNG = ("DungTho", "ChienDau", "VeDungTho", "GioKhienDung")
+
+
 def xuong_chung(giu):
     o = khung_xuong(); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT")
     for b in [b for b in o.data.edit_bones if b.name not in giu]: o.data.edit_bones.remove(b)
@@ -21,14 +24,14 @@ def dong_tac(rig, giu, ten=None):
     if ten is None: L.dong_tac = lambda *a, **k: goc(*a, **{**k, "xuong": bo}); K = L.cac_dong_tac(rig); L.dong_tac = goc; return K
     import don_danh as DD
     for t in ten:
-        if t in ("DungTho", "ChienDau"): m = L.day_du("mau" if t == "DungTho" else "chien"); n = L.NHIP[t]; goc(rig, t, [giai((L.tho if t == "DungTho" else L.chien)(m, k / n % 1)) for k in range(n + 1)], xuong=bo); continue
+        if t in DUNG: goc(rig, t, L.dung(t), xuong=bo); continue
         q = DD.don_da_tinh(t); goc(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], xuong=bo); L.NHIP[t] = q["n"]
 
 
 def xuat_fbx(ten, giu=BO, d=None):
     """Moi dong tac mot FBX, don vi cm, chi co xuong. giu = None: du xuong ao choang, vat ao, vu khi (xem xuat_unreal.py)."""
     import don_danh as DD
-    reset(); s = bpy.context.scene; s.render.fps = L.FPS; rig = xuong_chung(giu) if giu else khung_xuong(); ten = ten or ["DungTho", "ChienDau", *DD.DON]; dong_tac(rig, giu, ten); rig.animation_data_create(); rig.data.transform(Matrix.Scale(100, 4)); s.unit_settings.scale_length = .01; d = d or os.path.join(RA, "fbx"); os.makedirs(d, exist_ok=True)
+    reset(); s = bpy.context.scene; s.render.fps = L.FPS; rig = xuong_chung(giu) if giu else khung_xuong(); ten = ten or [*DUNG, *DD.DON]; dong_tac(rig, giu, ten); rig.animation_data_create(); rig.data.transform(Matrix.Scale(100, 4)); s.unit_settings.scale_length = .01; d = d or os.path.join(RA, "fbx"); os.makedirs(d, exist_ok=True)
     for t in ten:
         a = bpy.data.actions[t]
         for f in a.layers[0].strips[0].channelbags[0].fcurves:
