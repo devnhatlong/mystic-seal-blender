@@ -26,7 +26,9 @@ Dong tac TAY KHONG (the="khong", dung chung cho moi nhan vat): bat dau va ket th
   ngon_l, ngon_r   : 0 = xoe thang, .35 = buong long, 1 = nam dam.
   bam_l, bam_r     : [(khung, 0..1)] 1 = co tay dat dung diem_l / diem_r, 0 = theo canh_*.   diem_* : [(khung, (x, y, z))] co tay trong toa do san, hoac theo truc dau goi / hong neu dat `neo_*`.
   cui_*            : [(khung, (x, y, z))] huong khuyu (truc nguc) khi bam.   long_* : [(khung, (hx, hy, hz, qx, qy, qz))] huong ban tay va huong long ban tay (truc the gioi) khi bam.
-  neo_*            : ten xuong: diem_* tinh tu khop xuong do theo truc cua no (vd tay dat tren goi: "calf_l")."""
+  neo_*            : ten xuong: diem_* tinh tu khop xuong do theo truc cua no (vd tay dat tren goi: "calf_l").
+  cam              : True = than, chan, canh tay theo cach TAY KHONG nhung hai tay CAM kiem va khien nhu the chien dau (khong giau kiem khien): Di, Chay, ChayNhanh. Khong dung ngon_*; ban_l chi dung so dau (up / ngua ca cang tay, khien gan cung cang tay);
+                     khien = xoay them tam khien quanh tay nam (truc nguc, do)."""
 from mathutils import Quaternion
 from khung import *
 import lap_rap as L
@@ -134,6 +136,15 @@ def khoa_ban_tay(Q, D):
 
 
 # ================================================================== tu the o khung f
+_CAM = {}
+def cam_kiem_khien(D, f, T, R5):
+    """Dong tac cam=True: ngon tay nam can kiem, quai khien va cho gan khien vao cang tay deu lay dung cua the chien dau."""
+    if not _CAM: _CAM.update(ct=goc_the()["khien_ct"], nam=THE["chien"]["nam"], cai=THE["chien"]["xoay"]["thumb_01_l"])
+    k = TK["l"]; T["cuon"] = k["g0"] + k["dau"] * float(T["ban"].pop("l")[0]); T["nam"] = _CAM["nam"]; T["xoay"]["thumb_01_l"] = _CAM["cai"]; S = giai(T)["lowerarm_l"][0] @ _CAM["ct"]
+    if "khien" in D: S = R5 @ goc3(*cong(D["khien"], f)) @ R5.T @ S
+    T["khien_u"], T["khien"] = S @ KHIEN["u"], S @ KHIEN["n"]
+
+
 def tay_khong(Q, D, f, T, A):
     """Dien hai tay cho dong tac tay khong vao T; A = tham so than va chan (chua co tay)."""
     X = T["xoay"]; gt = lambda k: cong(_du(D[k], Q[k]), f) if k in D else Q[k]; W = {s: float(cong(D["bam_" + s], f)[0]) if "bam_" + s in D else 0. for s in "lr"}; g = giai(A); R5 = g["spine_05"][0]; C = {}; H = {}
@@ -149,6 +160,7 @@ def tay_khong(Q, D, f, T, A):
         p = g["upperarm_" + s][1] + R5 @ C[s][0]; k = C[s][1]; w = W[s]
         if w > 0: p = p * (1 - w) + H[s] * w; k = don(k) * (1 - w) + don(cong(D["cui_" + s], f) if "cui_" + s in D else k) * w
         T["co_tay"][s] = p; T["khuyu"][s] = R5 @ don(k); T["ban"][s] = gt("ban_" + s); T["nam"][s] = ngon_tk(s, gt("ngon_" + s)[0])
+    if D.get("cam"): cam_kiem_khien(D, f, T, R5)
     if any(W[s] > 0 and "long_" + s in D for s in "lr"):
         G = giai(T)
         for s in "lr":

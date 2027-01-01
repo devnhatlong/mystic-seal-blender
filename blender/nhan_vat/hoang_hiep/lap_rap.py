@@ -106,13 +106,13 @@ def dong_tac(rig, ten, K, goc=None, an=False, xuong=None):
 # (ten, khung dau, khung cuoi) = chi lay mot doan cua dong tac. Canh nhay: do cao lay tu khoa `cao`; doan dang roi (`roi`) thi roi tu cao xuong cho toi luc cham dat
 CANH = [("chuoi chem nhe", ["DanhNhe4"]), ("trong kich", ["DanhManh"]), ("trong kich tu luc", ["DanhTuLuc"]), ("chem khi chay", ["ChemChay"]), ("nhay chem", ["NhayChem"]), ("lan ne", ["LanNe"]), ("chem sau khi lan", ["ChemLan"]), ("nhay lui", ["NhayLui"]),
         ("do khien", ["GioKhien", 8, "DoTrung", 8, "HaKhien"]), ("do xong phan don", ["GioKhien", 4, "DoTrung", "PhanDon"]), ("gat don", ["GatDon"]), ("huc khien", ["HucKhien"]), ("dam chi mang", ["DamChiMang"]), ("dam len", ["DamLen"]),
-        ("vo the do", ["GioKhien", 6, "VoTheDo"]), ("trung don nhe", ["TrungNhe"]), ("trung don nang", ["TrungNang"]), ("nga roi dung day", ["NgaDay"]), ("di toi", ["DiToi", "DiToi"]), ("di lui", ["DiLui", "DiLui"]), ("di trai", ["DiTrai", "DiTrai"]), ("di phai", ["DiPhai", "DiPhai"]),
+        ("vo the do", ["GioKhien", 6, "VoTheDo"]), ("trung don nhe", ["TrungNhe"]), ("trung don nang", ["TrungNang"]), ("nga roi dung day", ["NgaDay"]), ("di toi", ["DiToi", "DiToi"]), ("di lui", ["DiLui", "DiLui"]), ("di trai", ["DiTrai", "DiTrai"]), ("di phai", ["DiPhai", "DiPhai"]), ("di bo", ["Di"] * 3), ("chay", ["Chay"] * 4), ("chay nhanh", ["ChayNhanh"] * 5),
         ("nhay len", ["NhayLen", "TiepDat"]), ("roi tu cao", [("TrenKhong", 12, 30), "TiepDatManh"])]
 T_ = lambda *a: [x if isinstance(x, int) else ("TayKhong_" + x[0], *x[1:]) if isinstance(x, tuple) else "TayKhong_" + x for x in a]
 CANH_KHONG = [("tay khong: dung", [("TayKhong_DungTho", 0, 90)]), ("tay khong: di", T_(*["Di"] * 3)), ("tay khong: chay", T_(*["Chay"] * 4)), ("tay khong: chay nhanh", T_(*["ChayNhanh"] * 5)), ("tay khong: di lui", T_("DiLui", "DiLui")), ("tay khong: di trai", T_("DiTrai", "DiTrai")), ("tay khong: di phai", T_("DiPhai", "DiPhai")),
               ("tay khong: nhay len", T_("NhayLen", "TiepDat")), ("tay khong: roi tu cao", T_(("TrenKhong", 12, 30), "TiepDatManh")), ("tay khong: lan ne", T_("LanNe")), ("tay khong: nhay lui", T_("NhayLui")), ("tay khong: dam", T_("Dam2")), ("tay khong: dam manh", T_("DamManh")), ("tay khong: da", T_("Da")),
               ("tay khong: trung nhe", T_("TrungNhe")), ("tay khong: trung nang", T_("TrungNang")), ("tay khong: nga, day", T_("NgaDay")), ("tay khong: chet", T_("Chet", 20)), ("tay khong: nhat do", T_("NhatDo")), ("tay khong: uong binh", T_("UongBinh")), ("tay khong: day cua", T_("DayCua")), ("tay khong: ngoi nghi", T_("NgoiXuong", "NgoiNghi", "DungDay"))]
-TAI_CHO = {"TayKhong_Di", "TayKhong_Chay", "TayKhong_ChayNhanh"}          # trong TrinhDien dien tai cho, khong thi chay xa toi 19 m, mat khoi man hinh
+TAI_CHO = {"Di", "Chay", "ChayNhanh", "TayKhong_Di", "TayKhong_Chay", "TayKhong_ChayNhanh"}          # trong TrinhDien dien tai cho, khong thi chay xa toi 19 m, mat khoi man hinh
 
 
 def noi_canh(DD, M):
@@ -159,7 +159,7 @@ def cac_dong_tac(rig):
     m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, 44, 14
     A = [giai(tho(m, k / a % 1)) for k in range(a + 1)]; B = [giai(chien(c, k / b % 1)) for k in range(b + 1)]; K = A[:-1] + [giai(chan_di(tho(m, k / a % 1), chien(c, (k - D) / b % 1), k / D)) for k in range(D)] + B[:-1]; nhan = [("dung tho", 0), ("vao the", a), ("chien dau", a + D)]
     dong_tac(rig, "DungTho", A); dong_tac(rig, "ChienDau", B)
-    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.DON[t].get("the") == "khong"); NHIP[t] = q["n"]
+    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.DON[t].get("the") == "khong" and not DD.DON[t].get("cam")); NHIP[t] = q["n"]
     co = lambda M: all(isinstance(x, int) or (x if isinstance(x, str) else x[0]) in DD.DON.f for x in M); AN = [False] * len(K)
     for ten, M in CANH:
         if co(M): nhan.append((ten, len(K))); K += noi_canh(DD, M) + B[1:NGHI]          # xong mot canh thi ve cho cu, sang canh sau

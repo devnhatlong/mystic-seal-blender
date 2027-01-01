@@ -16,8 +16,8 @@ def xuong_chung(giu):
 
 
 def dong_tac(rig, giu, ten=None):
-    """Ghi moi dong tac (hoac cac ten trong `ten`) len bo xuong chung."""
-    goc = L.dong_tac; bo = giu - {"upperarm_twist_01_r"}          # xuong xoan vai phai chi de giu giap cua Hoang Hiep
+    """Ghi moi dong tac (hoac cac ten trong `ten`) len bo xuong chung. giu = None: ghi du moi xuong."""
+    goc = L.dong_tac; bo = giu and giu - {"upperarm_twist_01_r"}          # xuong xoan vai phai chi de giu giap cua Hoang Hiep
     if ten is None: L.dong_tac = lambda *a, **k: goc(*a, **{**k, "xuong": bo}); K = L.cac_dong_tac(rig); L.dong_tac = goc; return K
     import don_danh as DD
     for t in ten:
@@ -25,10 +25,10 @@ def dong_tac(rig, giu, ten=None):
         q = DD.don_da_tinh(t); goc(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], xuong=bo); L.NHIP[t] = q["n"]
 
 
-def xuat_fbx(ten):
-    """Moi dong tac mot FBX, don vi cm, chi co xuong."""
+def xuat_fbx(ten, giu=BO, d=None):
+    """Moi dong tac mot FBX, don vi cm, chi co xuong. giu = None: du xuong ao choang, vat ao, vu khi (xem xuat_unreal.py)."""
     import don_danh as DD
-    reset(); s = bpy.context.scene; s.render.fps = L.FPS; rig = xuong_chung(BO); ten = ten or ["DungTho", "ChienDau", *DD.DON]; dong_tac(rig, BO, ten); rig.animation_data_create(); rig.data.transform(Matrix.Scale(100, 4)); s.unit_settings.scale_length = .01; d = os.path.join(RA, "fbx"); os.makedirs(d, exist_ok=True)
+    reset(); s = bpy.context.scene; s.render.fps = L.FPS; rig = xuong_chung(giu) if giu else khung_xuong(); ten = ten or ["DungTho", "ChienDau", *DD.DON]; dong_tac(rig, giu, ten); rig.animation_data_create(); rig.data.transform(Matrix.Scale(100, 4)); s.unit_settings.scale_length = .01; d = d or os.path.join(RA, "fbx"); os.makedirs(d, exist_ok=True)
     for t in ten:
         a = bpy.data.actions[t]
         for f in a.layers[0].strips[0].channelbags[0].fcurves:
