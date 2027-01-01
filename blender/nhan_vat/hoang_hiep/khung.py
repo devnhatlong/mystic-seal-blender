@@ -70,6 +70,7 @@ KIEM = dict(huong=_a, tam=_c, nuom=_c - _a * .125, chan_kiem=_c + _a * .080, mui
 
 
 # ================================================================== tu the
+IK = dict(ik_foot_l="foot_l", ik_foot_r="foot_r", ik_hand_gun="hand_r", ik_hand_r="hand_r", ik_hand_l="hand_l")          # xuong phu cua Unreal phai di theo ban chan, ban tay: bo chinh ban chan trong game doc cac xuong nay
 def hai_doan(a, c, l1, l2, huong):
     d = c - a; L = min(np.linalg.norm(d), (l1 + l2) * .9995); d = don(d); x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); n = np.asarray(huong, float); n = don(n - d * (n @ d)); return a + d * x + n * math.sqrt(max(l1 * l1 - x * x, 0)), a + d * L
 
@@ -79,6 +80,43 @@ def xoan_vai(Rc, Ru):
     """Vung kiem len cao, canh tay tren xoay quanh truc cua no toi 130 do; giap vai treo o vai nen chi xoay theo mot phan. Tra ve R cua xuong xoan upperarm_twist_01_r (giap vai va tay ao duoi giap an theo xuong nay)."""
     a = don(GOC["lowerarm_r"] - GOC["upperarm_r"]); Q = Rc.T @ Ru; x = math.degrees(2 * math.atan2(np.array([Q[2, 1] - Q[1, 2], Q[0, 2] - Q[2, 0], Q[1, 0] - Q[0, 1]]) @ a, 1 + np.trace(Q))); u = math.copysign(max(0., abs(x) - XOAN_VAI[0]) * XOAN_VAI[1], x)
     return Ru @ xoay(a, -u) if u else Ru.copy()
+
+
+# ------------------------------------------------------------------ tay khong: goc khop nhu nguoi that
+def _tk(s):
+    """Truc cang tay a, goc (do) dua long ban tay o the goc ve ngua ban tay 0 (ngon cai huong len khi khuyu gap 90 do), dau cua chieu up."""
+    u, f = don(GOC["lowerarm_" + s] - GOC["upperarm_" + s]), don(GOC["hand_" + s] - GOC["lowerarm_" + s]); n = don(cheo(u, f)) * (1 if s == "l" else -1); q = TAY[s]["q"]; q = don(q - f * (q @ f)); return dict(a=f, g0=math.degrees(math.atan2(cheo(q, n) @ f, q @ n)), dau=1 if s == "l" else -1)
+TK = {s: _tk(s) for s in "lr"}
+van_cang = lambda v: max(-40., min(40., .5 * v))          # phan van ma cang tay giap chiu (do), con lai o co tay
+
+
+def ban_tay_khong(s, v, cang=0.):
+    """v = (van: + up / - ngua, 0 = ngon cai len; gap: + gap ve long ban tay / - ngua ra mu; nghieng: + ve phia ngon cai) do -> R ban tay so voi cang tay; cang = phan van cang tay da chiu."""
+    k, t = TK[s], TAY[s]; R0 = xoay(k["a"], k["g0"] + k["dau"] * (v[0] - cang)); h = k["a"]; q = don(t["q"] - h * (t["q"] @ h)); M = khung3(h, q) @ khung3(t["h"], t["q"]).T          # M: duoi thang ban tay theo cang tay
+    return R0 @ xoay(cheo(h, q), v[1]) @ xoay(cheo(h, don(t["t"] - h * (t["t"] @ h))), v[2]) @ M
+
+
+LU, LF = np.linalg.norm(GOC["lowerarm_r"] - GOC["upperarm_r"]), np.linalg.norm(GOC["hand_r"] - GOC["lowerarm_r"])
+def canh_fk(s, v):
+    """v = (dua: + ra truoc / - ra sau; dang: + ra xa nguoi; xoay: + cang tay vao trong; khuyu: 0 = duoi thang) do, theo truc nguc -> (co tay tinh tu khop vai, huong khuyu, huong canh tay tren)."""
+    k = 1 if s == "l" else -1; R = goc3(x=-v[0]) @ goc3(y=-k * v[1]) @ goc3(z=-k * v[2]); b = math.radians(v[3]); u = R @ V(0, 0, -1); return u * LU + R @ V(0, -math.sin(b), -math.cos(b)) * LF, R @ V(0, 1, 0), u
+
+
+def vai_len(s, d):
+    """Xuong don nhac theo canh tay: d = huong canh tay (truc nguc) -> (0, y, z) do cong them cho clavicle_s. Tay buong thi 0, gio ngang vai ~ 11, qua dau ~ 26; voi ra truoc thi vai dua toi."""
+    k = 1 if s == "l" else -1; d = don(d); g = math.degrees(math.acos(max(-1, min(1, -d[2])))); e = max(0., g - 30) ** 1.15 * .10; r = math.hypot(d[0], d[1]); m = max(0., -d[1]) * r * 11 - max(0., d[1]) * r * 9; return (0., -k * min(28., e), -k * m)
+
+
+# ban tay khong: moi ngon (gap khop 1, 2, 3, xoe) do; nam = 0 xoe thang, .35 buong long, 1 nam dam
+NGON_TK = [(-1., dict(index=(-21, -12, -7, 5), middle=(-29, -17, -8, 0), ring=(-27, -16, -8, -5), pinky=(-14, -18, -8, -11), thumb=(4, 0, -6, -6, -8), khum=-1.)),          # -1: duoi thang, ap phang len san hay canh cua (bo xuong Manny luc nghi da cong ngon san khoang 45 do)
+           (0., dict(index=(4, 6, 4, 4), middle=(4, 7, 4, 0), ring=(6, 8, 5, -4), pinky=(8, 9, 6, -9), thumb=(0, 0, 0, 2, 4), khum=0.)),
+           (.35, dict(index=(16, 24, 14, 1), middle=(23, 30, 18, 0), ring=(28, 34, 20, -2), pinky=(31, 34, 21, -5), thumb=(-4, 2, 6, 12, 14), khum=3.)),
+           (.7, dict(index=(48, 62, 34, 0), middle=(54, 66, 36, 0), ring=(58, 66, 36, -1), pinky=(62, 62, 36, -3), thumb=(-12, 6, 14, 26, 30), khum=5.)),
+           (1., dict(index=(80, 98, 58, 0), middle=(84, 98, 58, 0), ring=(86, 96, 58, 0), pinky=(86, 92, 56, -2), thumb=(-20, 10, 22, 38, 52), khum=6.))]
+def ngon_tk(s, x):
+    x = max(-1., min(1., float(x))); i = max(1, next(i for i, k in enumerate(NGON_TK) if k[0] >= x)); (a, A), (b, B) = NGON_TK[i - 1], NGON_TK[i]; u = (x - a) / (b - a); r = {k: np.array(A[k], float) * (1 - u) + np.array(B[k], float) * u for k in A}; r["khum"] = float(r["khum"])
+    if s == "l": r["thumb"] = r["thumb"] * (1, -1, -1, 1, 1); r.update({k: r[k] * (1, 1, 1, -1) for k in NGON})
+    return r
 
 
 def giai(T):
@@ -95,16 +133,19 @@ def giai(T):
             a0, b0, c0 = (GOC[k + s] for k in ("upperarm_", "lowerarm_", "hand_")); e, w = hai_doan(P[b], V(*T["co_tay"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), T["khuyu"][s]); n0, n = cheo(b0 - a0, c0 - b0), cheo(e - P[b], w - e)
             R[b] = khung3(e - P[b], n) @ khung3(b0 - a0, n0).T; R["_lo" + s] = khung3(w - e, n) @ khung3(c0 - b0, n0).T
         if b == "upperarm_twist_01_r": R[b] = xoan_vai(R["clavicle_r"], R["upperarm_r"])
+        if b[:-2] == "lowerarm" and "_lo" + s in R and s in T.get("ban", {}): R[b] = R.pop("_lo" + s) @ xoay(TK[s]["a"], TK[s]["dau"] * van_cang(T["ban"][s][0]))        # tay khong: cang tay van mot phan theo ban tay
         if b[:-2] == "lowerarm" and "_lo" + s in R:
             R[b] = R.pop("_lo" + s); m = T.get("khien")
             if s == "r" and T.get("cuon_r"): R[b] = xoay(R[b] @ don(GOC["hand_r"] - GOC[b]), T["cuon_r"]) @ R[b]        # cang tay phai van theo ban tay cam kiem
             if s == "l" and "cuon" in T: R[b] = xoay(R[b] @ don(GOC["hand_l"] - GOC[b]), T["cuon"]) @ R[b]        # ngua cang tay mot goc co dinh, long ban tay om quai khien
             elif m is not None and s == "l": f = R[b] @ don(GOC["hand_l"] - GOC[b]); u, w = (don(k - f * (k @ f)) for k in (R[b] @ KHIEN["n"], V(*m))); R[b] = xoay(f, math.degrees(math.atan2(cheo(u, w) @ f, u @ w))) @ R[b]        # ngua cang tay de mat khien quay ve huong m
         if b[:-2] == "thigh" and s in T.get("co_chan", {}):
-            a0, b0, c0 = (GOC[k + s] for k in ("thigh_", "calf_", "foot_")); g = V(*T["goi"][s]); e, w = hai_doan(P[b], V(*T["co_chan"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), g); f0 = V(0, -1, 0)
-            R[b] = khung3(e - P[b], g) @ khung3(b0 - a0, f0).T; R["_ca" + s] = khung3(w - e, g) @ khung3(c0 - b0, f0).T
+            a0, b0, c0 = (GOC[k + s] for k in ("thigh_", "calf_", "foot_")); g = V(*T["goi"][s]); e, w = hai_doan(P[b], V(*T["co_chan"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), g); f0 = V(0, -1, 0); h = cheo(don(w - P[b]), g)          # h: truc ban le goi, dui va cang chan quay quanh truc nay nen khong lat khi dui chi dung huong goi
+            R[b] = khung3(e - P[b], cheo(h, e - P[b])) @ khung3(b0 - a0, f0).T; R["_ca" + s] = khung3(w - e, cheo(h, w - e)) @ khung3(c0 - b0, f0).T
         if b[:-2] == "calf" and "_ca" + s in R: R[b] = R.pop("_ca" + s)
         if b[:-2] == "foot" and s in T.get("ban_chan", {}): R[b] = T["ban_chan"][s]
+        if b[:-2] == "hand" and s in T.get("ban", {}): R[b] = R["lowerarm_" + s] @ ban_tay_khong(s, T["ban"][s], van_cang(T["ban"][s][0]))
+        if b[:-2] == "hand" and s in T.get("ban_the_gioi", {}): R[b] = T["ban_the_gioi"][s]
         if b == "hand_r" and "luoi" in T: R[b] = khung3(T["luoi"], R["lowerarm_r"] @ don(GOC["hand_r"] - GOC["lowerarm_r"])) @ khung3(KIEM["huong"], TAY["r"]["h"]).T
         if b[:-2] == "hand" and s in T.get("tay", {}): R[b] = R[b] @ T["tay"][s]
         if b == "hand_r" and "ban_tay_r" in T: R[b] = T["ban_tay_r"]        # don danh: huong ban tay tinh san
@@ -125,6 +166,7 @@ def giai(T):
             k = int(n[1]) - 1; d = don(GOC.get("%s_%02d_%s" % (n[0], k + 2, s), 2 * GOC[b] - GOC["%s_%02d_%s" % (n[0], max(k, 1), s)]) - GOC[b]); q = TAY[s]["q"]; c = T["nam"][s]
             if n[0] == "thumb": R[b] = R[b] @ xoay(cheo(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[3] * (.55, .8, 1.)[k])
             else: R[b] = R[b] @ xoay(cheo(d, q), c[k])
+    for b, c in IK.items(): R[b], P[b] = R[c], P[c]
     return {b: (R[b], P[b]) for b in THU_TU}
 
 
@@ -146,6 +188,12 @@ THE["mau"]["xoay"].update(skirt_f_02_l=goc3(x=-5))          # gau ao truoc tranh
 THE["chien"]["xoay"].update(skirt_s_01_l=goc3(y=-1.5), skirt_s_02_l=goc3(y=-8), skirt_f_02_l=goc3(x=-3), skirt_s_02_r=goc3(y=6))          # vat ao tranh dui trai va canh op goi hai ben
 THE["chay"]["xoay"]["scabbard"] = goc3(x=-20)          # vo kiem tranh mep khien
 for _t in ("mau", "chien", "chay"): THE[_t]["xoay"].update(thumb_01_l=goc3(x=-55.4, y=12.1, z=32.6))          # ngon cai om quai khien (tay phai: NAM_KIEM)
+
+
+# dung tu nhien, khong cam gi: goc cua moi dong tac TayKhong_*, dung chung cho moi nhan vat. canh, ban, ngon: xem canh_fk, ban_tay_khong, ngon_tk
+THE["khong"] = dict(hong=(.012, .005, -.010), xoay=dict(pelvis=goc3(z=-3), spine_01=goc3(x=1.5), spine_03=goc3(x=1, z=1.5), neck_01=goc3(x=2, z=1), head=goc3(x=-1)),
+    co_chan=dict(r=(-.155, .050, .082), l=(.150, -.045, .082)), goi=dict(r=(-.22, -1, 0), l=(.14, -1, 0)), ban_chan=dict(r=goc3(z=-20), l=goc3(z=10)),
+    canh=dict(r=(-4, 13, 12, 20), l=(0, 14, 14, 22)), ban=dict(r=(12, 6, 0), l=(14, 6, 0)), ngon=dict(r=.38, l=.36))
 
 
 # ================================================================== ghep danh sach xuong

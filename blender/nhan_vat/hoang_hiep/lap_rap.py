@@ -78,44 +78,65 @@ def chan_di(A, B, k):
     return T
 
 
-def dong_tac(rig, ten, K, goc=None):
-    """K = tu the da giai tung khung (theo goc); goc = (x, y) cua goc tung khung. Ghi thanh action `ten`, moi khung mot khoa."""
+THEO = ("pelvis", "shield_l", "ik_foot_l", "ik_foot_r", "ik_hand_gun", "ik_hand_l")          # xuong di chuyen duoc, khong chi xoay: ik_* phai theo ban chan, ban tay thi bo chinh ban chan trong Unreal moi chay dung
+def dong_tac(rig, ten, K, goc=None, an=False, xuong=None):
+    """K = tu the da giai tung khung (theo goc); goc = (x, y) cua goc tung khung. Ghi thanh action `ten`, moi khung mot khoa (kenh dung im thi hai khoa). an = True (hoac danh sach tung khung): giau kiem va khien bang cach thu nho xuong cua chung. xuong = chi ghi cac xuong nay."""
     from bpy_extras import anim_utils
     a = bpy.data.actions.new(ten); a.use_fake_user = True; o = a.slots.new("OBJECT", rig.name); C = anim_utils.action_ensure_channelbag_for_slot(a, o); n = len(K); F = np.arange(n, dtype=float); B = rig.data.bones
     def ghi(duong, V_, nhom):
+        im = np.ptp(V_, axis=0).max() < 1e-6 and n > 2; X = [0, n - 1] if im else slice(None); m = 2 if im else n
         for i in range(V_.shape[1]):
-            c = C.fcurves.new(duong, index=i, group_name=nhom); c.keyframe_points.add(n); c.keyframe_points.foreach_set("co", np.stack([F, V_[:, i]], 1).ravel()); c.keyframe_points.foreach_set("interpolation", np.ones(n, int)); c.update()
+            c = C.fcurves.new(duong, index=i, group_name=nhom); c.keyframe_points.add(m); c.keyframe_points.foreach_set("co", np.stack([F[X], V_[X, i]], 1).ravel()); c.keyframe_points.foreach_set("interpolation", np.ones(m, int)); c.update()
     ghi("location", np.c_[goc if goc is not None else np.zeros((n, 2)), np.zeros(n)], rig.name)          # goc dich chuyen = root motion trong Unreal; dong tac dung yen khoa goc tai cho
-    L_ = {b: np.array(B[b].matrix_local) for b in THU_TU}; R = {b: np.array([G[b][0] for G in K]) @ L_[b][:3, :3] for b in THU_TU}; P = {b: np.array([G[b][1] for G in K]) + np.einsum("tij,j->ti", np.array([G[b][0] for G in K]), L_[b][:3, 3] - GOC[b]) for b in ("pelvis", "shield_l", CHA["shield_l"])}
-    for b in THU_TU:
-        if b == "visor": continue          # kinh mu de tu do, xoay tay khong bi dong tac keo ve
+    TT = [b for b in THU_TU if b in B]; L_ = {b: np.array(B[b].matrix_local) for b in TT}; R = {b: np.array([G[b][0] for G in K]) @ L_[b][:3, :3] for b in TT}; P = {b: np.array([G[b][1] for G in K]) + np.einsum("tij,j->ti", np.array([G[b][0] for G in K]), L_[b][:3, 3] - GOC[b]) for b in {*THEO, *(CHA[b] for b in THEO if CHA[b])} if b in B}
+    for b in TT:
+        if b == "visor" or (xuong is not None and b not in xuong): continue          # kinh mu de tu do, xoay tay khong bi dong tac keo ve
         c = CHA[b]; M = L_[b] if c is None else np.linalg.inv(L_[c]) @ L_[b]; W = R[b] if c is None else np.einsum("tji,tjk->tik", R[c], R[b]); X = np.einsum("ji,tjk->tik", M[:3, :3], W); Q = np.array([_q(x) for x in X])
         for i in range(1, n):
             if Q[i] @ Q[i - 1] < 0: Q[i] = -Q[i]
         ghi('pose.bones["%s"].rotation_quaternion' % b, Q, b)
-        if b in ("pelvis", "shield_l"): ghi('pose.bones["%s"].location' % b, ((P[b] if c is None else np.einsum("tji,tj->ti", R[c], P[b] - P[c])) - M[:3, 3]) @ M[:3, :3], b)
+        if b in THEO: ghi('pose.bones["%s"].location' % b, ((P[b] if c is None else np.einsum("tji,tj->ti", R[c], P[b] - P[c])) - M[:3, 3]) @ M[:3, :3], b)
+    for b in ("sword_r", "shield_l"):
+        if b in B and (xuong is None or b in xuong): ghi('pose.bones["%s"].scale' % b, np.repeat(np.where(np.broadcast_to(an, n), .001, 1.)[:, None], 3, 1), b)
     for b in rig.pose.bones: b.rotation_mode = "QUATERNION"
     return a
 
 
 # canh trinh dien: (nhan, [dong tac hoac (dong tac, tu khung, toi khung), ...]). Don noi tiep (bat_dau) thi cac don truoc duoc chen vao truoc; so nguyen = dung yen bay nhieu khung
+# (ten, khung dau, khung cuoi) = chi lay mot doan cua dong tac. Canh nhay: do cao lay tu khoa `cao`; doan dang roi (`roi`) thi roi tu cao xuong cho toi luc cham dat
 CANH = [("chuoi chem nhe", ["DanhNhe4"]), ("trong kich", ["DanhManh"]), ("trong kich tu luc", ["DanhTuLuc"]), ("chem khi chay", ["ChemChay"]), ("nhay chem", ["NhayChem"]), ("lan ne", ["LanNe"]), ("chem sau khi lan", ["ChemLan"]), ("nhay lui", ["NhayLui"]),
         ("do khien", ["GioKhien", 8, "DoTrung", 8, "HaKhien"]), ("do xong phan don", ["GioKhien", 4, "DoTrung", "PhanDon"]), ("gat don", ["GatDon"]), ("huc khien", ["HucKhien"]), ("dam chi mang", ["DamChiMang"]), ("dam len", ["DamLen"]),
-        ("vo the do", ["GioKhien", 6, "VoTheDo"]), ("trung don nhe", ["TrungNhe"]), ("trung don nang", ["TrungNang"]), ("nga roi dung day", ["NgaDay"]), ("di toi", ["DiToi", "DiToi"]), ("di lui", ["DiLui", "DiLui"]), ("di trai", ["DiTrai", "DiTrai"]), ("di phai", ["DiPhai", "DiPhai"])]
+        ("vo the do", ["GioKhien", 6, "VoTheDo"]), ("trung don nhe", ["TrungNhe"]), ("trung don nang", ["TrungNang"]), ("nga roi dung day", ["NgaDay"]), ("di toi", ["DiToi", "DiToi"]), ("di lui", ["DiLui", "DiLui"]), ("di trai", ["DiTrai", "DiTrai"]), ("di phai", ["DiPhai", "DiPhai"]),
+        ("nhay len", ["NhayLen", "TiepDat"]), ("roi tu cao", [("TrenKhong", 12, 30), "TiepDatManh"])]
+T_ = lambda *a: [x if isinstance(x, int) else ("TayKhong_" + x[0], *x[1:]) if isinstance(x, tuple) else "TayKhong_" + x for x in a]
+CANH_KHONG = [("tay khong: dung", [("TayKhong_DungTho", 0, 90)]), ("tay khong: di", T_(*["Di"] * 3)), ("tay khong: chay", T_(*["Chay"] * 4)), ("tay khong: chay nhanh", T_(*["ChayNhanh"] * 5)), ("tay khong: di lui", T_("DiLui", "DiLui")), ("tay khong: di trai", T_("DiTrai", "DiTrai")), ("tay khong: di phai", T_("DiPhai", "DiPhai")),
+              ("tay khong: nhay len", T_("NhayLen", "TiepDat")), ("tay khong: roi tu cao", T_(("TrenKhong", 12, 30), "TiepDatManh")), ("tay khong: lan ne", T_("LanNe")), ("tay khong: nhay lui", T_("NhayLui")), ("tay khong: dam", T_("Dam2")), ("tay khong: dam manh", T_("DamManh")), ("tay khong: da", T_("Da")),
+              ("tay khong: trung nhe", T_("TrungNhe")), ("tay khong: trung nang", T_("TrungNang")), ("tay khong: nga, day", T_("NgaDay")), ("tay khong: chet", T_("Chet", 20)), ("tay khong: nhat do", T_("NhatDo")), ("tay khong: uong binh", T_("UongBinh")), ("tay khong: day cua", T_("DayCua")), ("tay khong: ngoi nghi", T_("NgoiXuong", "NgoiNghi", "DungDay"))]
+TAI_CHO = {"TayKhong_Di", "TayKhong_Chay", "TayKhong_ChayNhanh"}          # trong TrinhDien dien tai cho, khong thi chay xa toi 19 m, mat khoi man hinh
 
 
 def noi_canh(DD, M):
     """Mot canh -> tu the tung khung (toa do san, bat dau tu goc), vai tinh lien mot mach qua cac dong tac."""
-    N = DD.NUA; Gs = []; o = np.zeros(2); dat = False; E = [DD.DON[x] if isinstance(x, str) else x for x in M]
-    if all(not isinstance(D, int) and D.get("lap") for D in E): return [DD._doi2(G, o) for i, D in enumerate(E) for o in [DD.dich_goc(D) * i] for G in DD.tinh(D)[0][:-1]]
-    if E[0].get("bat_dau") and E[0]["bat_dau"][0] != "DoKhien":          # chuoi don: chen cac don truoc
-        T = [(E[0], None)]
-        while T[0][0].get("bat_dau"): t, f = T[0][0]["bat_dau"]; T.insert(0, (DD.DON[t], f))
-    else: T = [(D, None) for D in E]
-    for D, f in T:
-        if isinstance(D, int): Gs += [Gs[-1]] * (D * N); continue
-        G = DD._chuoi(D)[1]; g = DD.duong_goc(D, G); f = D["n"] if f is None else f; Gs = Gs[:-1] + [DD._doi2(x, o) for x in G[:f * N + 1]]; o = o + g[f]; dat = dat or bool(D.get("dat"))
-    return DD.vai(Gs, 14, dat)[::N]
+    N = DD.NUA; Gs = []; o = np.zeros(2); dat = False; E = [x if isinstance(x, int) else (DD.DON[x], None, None) if isinstance(x, str) else (DD.DON[x[0]], *x[1:]) for x in M]; the = E[0][0].get("the", "chien")
+    if M[0] in TAI_CHO: return [DD._doi2(G, -np.array(g[:2], float)) for t in M for q in [DD.don_da_tinh(t)] for G, g in zip(q["G"][:-1], q["goc"])]
+    if all(not isinstance(x, int) and x[0].get("lap") and x[1] is None for x in E): return [DD._doi2(G, o) for i, (D, _, _) in enumerate(E) for o in [DD.dich_goc(D) * i] for G in DD.tinh(D)[0][:-1]]
+    if E[0][0].get("bat_dau") and not DD.DON[E[0][0]["bat_dau"][0]].get("lap") and E[0][0]["bat_dau"][0] != "DoKhien":          # chuoi don: chen cac don truoc
+        T = [(E[0][0], None, None)]
+        while T[0][0].get("bat_dau"): t, f = T[0][0]["bat_dau"]; T.insert(0, (DD.DON[t], 0, f))
+        E = T + E[1:]
+    for x in E:
+        if isinstance(x, int): Gs += [Gs[-1]] * (x * N); continue
+        D, a, b = x; a, b = a or 0, D["n"] if b is None else b; G = DD.rieng(D); g = DD.duong_goc(D, G); Z = [DD.do_cao(D, f / N) for f in range(a * N, b * N + 1)]
+        if D.get("roi"): t = [(b * N - f) / N / FPS for f in range(a * N, b * N + 1)]; Z = [8. * u - 4.9 * u * u for u in t]          # roi nhanh dan, cham dat o khoang 8 m/giay
+        Gs = Gs[:-1] + [DD._doi2(q, (*(o - g[a]), z)) for q, z in zip(G[a * N:b * N + 1], Z)]; o = o + g[b] - g[a]; dat = max(dat, bool(D.get("dat")) * (2 if D.get("khong_ve") else 1))
+    return DD.vai(Gs, 0 if the == "khong" and E[-1] and not isinstance(E[-1], int) and E[-1][0].get("khong_ve") else 14, dat, the)[::N]
+
+
+def ve_dung(DD, G, n):
+    """n - 1 khung dung tho tay khong sau mot canh. Canh ket thuc o the dung thi hoa dan vao, canh dang di hoac nam thi cat thang."""
+    T = DD.tinh(DD.DON["TayKhong_DungTho"])[0]; N = DD.goc_the("khong")["G"]; d = G["pelvis"][1] - N["pelvis"][1]; lech = max(np.abs(G[b][0] - N[b][0]).max() for b in ("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_05"))
+    if lech > .02 or abs(d[2]) > .005: return [T[f] for f in range(1, n)]
+    A = DD._doi2(G, (-d[0], -d[1])); return [DD.hoa(A, T[f], DD.muot(f / (n - 2))) for f in range(1, n)]
 
 
 def luu_mau_vai(objs):
@@ -138,11 +159,16 @@ def cac_dong_tac(rig):
     m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, 44, 14
     A = [giai(tho(m, k / a % 1)) for k in range(a + 1)]; B = [giai(chien(c, k / b % 1)) for k in range(b + 1)]; K = A[:-1] + [giai(chan_di(tho(m, k / a % 1), chien(c, (k - D) / b % 1), k / D)) for k in range(D)] + B[:-1]; nhan = [("dung tho", 0), ("vao the", a), ("chien dau", a + D)]
     dong_tac(rig, "DungTho", A); dong_tac(rig, "ChienDau", B)
-    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"]); NHIP[t] = q["n"]
+    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.DON[t].get("the") == "khong"); NHIP[t] = q["n"]
+    co = lambda M: all(isinstance(x, int) or (x if isinstance(x, str) else x[0]) in DD.DON.f for x in M); AN = [False] * len(K)
     for ten, M in CANH:
-        if all(isinstance(x, int) or x in DD.DON.f for x in M): nhan.append((ten, len(K))); K += noi_canh(DD, M) + B[1:NGHI]          # xong mot canh thi ve cho cu, sang canh sau
+        if co(M): nhan.append((ten, len(K))); K += noi_canh(DD, M) + B[1:NGHI]          # xong mot canh thi ve cho cu, sang canh sau
+    AN += [False] * (len(K) - len(AN))
+    for ten, M in CANH_KHONG:          # cac canh tay khong: kiem khien duoc giau di
+        if co(M): nhan.append((ten, len(K))); K += noi_canh(DD, M); K += ve_dung(DD, K[-1], NGHI)
+    AN += [True] * (len(K) - len(AN))
     n = len(K); nhan.append(("ve lai", n)); K += [giai(chan_di(chien(c, (k + NGHI) / b % 1), tho(m, (k - D2) / a % 1), k / D2)) for k in range(D2 + 1)]
-    dong_tac(rig, "TrinhDien", K); s = bpy.context.scene; s.render.fps = FPS; s.frame_start, s.frame_end = 0, len(K) - 2; rig["co_dong_tac"] = 1; rig.animation_data_create(); chon(rig, "TrinhDien")
+    dong_tac(rig, "TrinhDien", K, an=np.array(AN + [False] * (len(K) - len(AN)))); s = bpy.context.scene; s.render.fps = FPS; s.frame_start, s.frame_end = 0, len(K) - 2; rig["co_dong_tac"] = 1; rig.animation_data_create(); chon(rig, "TrinhDien")
     for t, k in nhan: s.timeline_markers.new(t, frame=k); print("CANH %-20s khung %4d" % (t, k))
     return dict(cuoi=len(K) - 1, chien=a + D, nhan=nhan)
 

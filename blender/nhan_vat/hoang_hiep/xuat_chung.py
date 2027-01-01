@@ -1,0 +1,52 @@
+"""Bo dong tac dung chung cho moi nhan vat: chi bo xuong Manny cua Unreal, khong giap, khong ao choang.
+Chay:  python chay.py xuat_chung.py                       -> ../dong_tac_chung/dong_tac_chung.blend (nguoi mau tron + moi dong tac)
+       python chay.py xuat_chung.py --fbx [TayKhong_Di ...] -> ../dong_tac_chung/fbx/<ten>.fbx (khong ghi ten nao = tat ca), nhap thang vao Unreal voi skeleton SK_Mannequin
+       --ra <thu muc>: ghi vao thu muc khac."""
+from bo_dung import *
+import lap_rap as L, nguoi_mau as N
+BO = {d["ten"] for d in MANNY}; THEM_VK = {"sword_r", "shield_l"}          # kiem, khien: xuong rieng de nguoi mau cam vu khi, khong co trong FBX
+A_ = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+RA = A_[A_.index("--ra") + 1] if "--ra" in A_ else os.path.normpath(os.path.join(HERE, "..", "dong_tac_chung"))
+
+
+def xuong_chung(giu):
+    o = khung_xuong(); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT")
+    for b in [b for b in o.data.edit_bones if b.name not in giu]: o.data.edit_bones.remove(b)
+    bpy.ops.object.mode_set(mode="OBJECT"); return o
+
+
+def dong_tac(rig, giu, ten=None):
+    """Ghi moi dong tac (hoac cac ten trong `ten`) len bo xuong chung."""
+    goc = L.dong_tac; bo = giu - {"upperarm_twist_01_r"}          # xuong xoan vai phai chi de giu giap cua Hoang Hiep
+    if ten is None: L.dong_tac = lambda *a, **k: goc(*a, **{**k, "xuong": bo}); K = L.cac_dong_tac(rig); L.dong_tac = goc; return K
+    import don_danh as DD
+    for t in ten:
+        if t in ("DungTho", "ChienDau"): m = L.day_du("mau" if t == "DungTho" else "chien"); n = L.NHIP[t]; goc(rig, t, [giai((L.tho if t == "DungTho" else L.chien)(m, k / n % 1)) for k in range(n + 1)], xuong=bo); continue
+        q = DD.don_da_tinh(t); goc(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], xuong=bo); L.NHIP[t] = q["n"]
+
+
+def xuat_fbx(ten):
+    """Moi dong tac mot FBX, don vi cm, chi co xuong."""
+    import don_danh as DD
+    reset(); s = bpy.context.scene; s.render.fps = L.FPS; rig = xuong_chung(BO); ten = ten or ["DungTho", "ChienDau", *DD.DON]; dong_tac(rig, BO, ten); rig.animation_data_create(); rig.data.transform(Matrix.Scale(100, 4)); s.unit_settings.scale_length = .01; d = os.path.join(RA, "fbx"); os.makedirs(d, exist_ok=True)
+    for t in ten:
+        a = bpy.data.actions[t]
+        for f in a.layers[0].strips[0].channelbags[0].fcurves:
+            if f.data_path.endswith("location"):
+                for q in f.keyframe_points: q.co.y *= 100
+                f.update()
+        L.chon(rig, t); s.frame_start, s.frame_end = 0, L.NHIP[t]; rig.select_set(True); bpy.context.view_layer.objects.active = rig
+        bpy.ops.export_scene.fbx(filepath=os.path.join(d, t + ".fbx"), use_selection=True, object_types={"ARMATURE"}, add_leaf_bones=False, use_armature_deform_only=False, bake_anim=True, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0, bake_anim_step=1)
+    print("FBX", len(ten), "dong tac ->", d)
+
+
+def thu_vien():
+    """File .blend: nguoi mau tron mang moi dong tac; TrinhDien noi tat ca lai de xem."""
+    reset(); O = N.nguoi_mau(); giu = BO | THEM_VK; rig = xuong_chung(giu); s = bpy.context.scene
+    for o in O: o.parent = rig; m = o.modifiers.new("Armature", "ARMATURE"); m.object = rig
+    dong_tac(rig, giu); s.frame_set(0); os.makedirs(RA, exist_ok=True); p = os.path.join(RA, "dong_tac_chung.blend"); rig.show_in_front = False; rig.hide_set(False)
+    from bo_dung import _light
+    _light(); bpy.ops.wm.save_as_mainfile(filepath=p, compress=True); print("THU VIEN", p, os.path.getsize(p) // 1024, "KB,", len(bpy.data.actions), "dong tac")
+
+
+if __name__ == "__main__": xuat_fbx([x for i, x in enumerate(A_) if x[:2] != "--" and (i == 0 or A_[i - 1] != "--ra")]) if "--fbx" in A_ else thu_vien()

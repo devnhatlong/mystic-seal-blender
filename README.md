@@ -166,18 +166,22 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `bo_phan/` | Code dựng từng phần: `than` (giáp ngực, khăn xanh), `vat` (vạt áo, lưới xích, dây lưng), `tay`, `chan`, `dau` (mũ, mặt, mũ trùm), `vu_khi` (kiếm, khiên, vỏ kiếm), `choang` (áo choàng) |
 | `vat_lieu.py` | Vật liệu dùng chung: thép gỉ, da, vải, xích |
 | `lap_rap.py` | Ghép các phần, gắn xương, làm động tác, xuất FBX |
-| `don/` | 28 động tác chiến đấu. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
+| `don/` | 59 động tác: 32 cái có kiếm khiên, 27 cái tay không. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
 | `giai_tay.py` | Tự tìm chuyển động cánh tay cầm kiếm: khớp không vượt quá sức người, lưỡi đi đúng hướng chém, không đâm vào người hay khiên |
-| `thiet_ke_don.py`, `don_danh.py` | Code tính phần còn lại của đòn đánh: thân, bước chân, khiên, áo choàng và vạt áo bay theo |
+| `thiet_ke_don.py`, `don_danh.py` | Code tính phần còn lại của động tác: thân, bước chân, khiên, áo choàng và vạt áo bay theo |
+| `buoc_di.py` | Code tính bước chân khi đi và chạy |
+| `xuat_chung.py`, `nguoi_mau.py` | Làm [bộ động tác dùng chung](#bộ-động-tác-dùng-chung) cho mọi nhân vật |
 | `vai_mau.npz` | Số đo vạt áo và chân, `lap_rap.py` tự tạo lại mỗi lần ghép. Đừng xóa: vạt áo dựa vào nó để không bị chân đâm qua |
 | `tex/` | Ảnh vật liệu |
 | `ref/` | Ảnh thiết kế |
 | `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
 
-**31 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 73 giây, `DungTho` là đứng thở (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), còn lại là 28 động tác chiến đấu ở bảng dưới.
+**62 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 143 giây, `DungTho` là đứng thở khi cầm kiếm khiên (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), còn lại là 59 động tác ở hai bảng dưới.
 
-- **Xem lần lượt:** nhấn `Space`. Trên thanh thời gian có ghi tên từng cảnh, gõ số khung ở cột cuối vào ô khung hình hiện tại để nhảy tới.
+- **Xem lần lượt:** nhấn `Space`. Trên thanh thời gian có ghi tên từng cảnh, gõ số khung ở cột cuối vào ô khung hình hiện tại để nhảy tới. Diễn xong mỗi cảnh, nhân vật được đưa về chỗ cũ. Riêng cảnh đi bộ và chạy tay không thì diễn tại chỗ.
 - **Xem riêng một động tác:** chọn `root`, mở **Dope Sheet**, đổi sang **Action Editor** rồi chọn tên động tác.
+
+### Động tác có kiếm khiên
 
 | Động tác | Là gì | Số khung | Chạm mục tiêu | Lăn hoặc nối đòn từ | Di chuyển | Trong `TrinhDien` |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -205,6 +209,43 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `NgaDay` | Ngã rồi đứng dậy | 131 | 0 đến 2 | 100 | lùi 1,00 m | 1703 |
 | `DiToi`, `DiLui` | Đi tới, đi lùi trong thế thủ (lặp) | 34, 32 | | | 0,93 và 0,86 m/giây | 1848, 1929 |
 | `DiTrai`, `DiPhai` | Đi ngang quanh địch (lặp) | 26, 26 | | | 0,81 m/giây | 2006, 2071 |
+| `NhayLen` | Nhảy lên, không đánh. Chân rời đất ở khung 8 | 38 | | 12 (đánh trên không) | tại chỗ | 2136 |
+| `TrenKhong` | Đang rơi (lặp) | 30 | | | | 2214 |
+| `TiepDat` | Tiếp đất | 26 | | 8 đến 10 | tại chỗ | trong cảnh 2136 |
+| `TiepDatManh` | Tiếp đất khi rơi từ cao | 46 | | 24 | tại chỗ | trong cảnh 2214 |
+
+### Động tác tay không
+
+Tên đều bắt đầu bằng `TayKhong_`. Kiếm và khiên tự ẩn khi chạy các động tác này.
+
+| Động tác | Là gì | Số khung | Chạm mục tiêu | Lăn hoặc nối đòn từ | Di chuyển | Trong `TrinhDien` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `DungTho` | Đứng thở, đổi chân trụ, nhìn quanh (lặp) | 180 | | | | 2292 |
+| `Di` | Đi bộ (lặp) | 32 | | | 1,4 m/giây | 2396 |
+| `Chay` | Chạy (lặp) | 22 | | | 4,2 m/giây | 2505 |
+| `ChayNhanh` | Chạy nhanh (lặp) | 18 | | | 6,5 m/giây | 2606 |
+| `DiLui` | Đi lùi (lặp) | 32 | | | 1,1 m/giây | 2709 |
+| `DiTrai`, `DiPhai` | Đi ngang (lặp) | 22, 22 | | | 1,1 m/giây | 2786, 2843 |
+| `NhayLen` | Nhảy lên. Chân rời đất ở khung 8 | 38 | | | tại chỗ | 2900 |
+| `TrenKhong` | Đang rơi (lặp) | 30 | | | | 2978 |
+| `TiepDat` | Tiếp đất | 26 | | 8 đến 10 | tại chỗ | trong cảnh 2900 |
+| `TiepDatManh` | Tiếp đất khi rơi từ cao, chống một tay | 46 | | 24 | tại chỗ | trong cảnh 2978 |
+| `LanNe` | Lăn né | 35 | | 21 | tới 2,90 m | 3056 |
+| `NhayLui` | Nhảy lùi | 28 | | 19 | lùi 1,35 m | 3105 |
+| `Dam1` | Đấm thẳng | 34 | 11 | 17 (nối `Dam2`) | tới 0,45 m | 3147 |
+| `Dam2` | Đấm tay sau, nối từ `Dam1` khung 17 | 40 | 11 | 18 đến 22 | tới 0,46 m | trong cảnh 3147 |
+| `DamManh` | Đấm mạnh | 56 | 24 | 36 | tới 0,60 m | 3218 |
+| `Da` | Đá thẳng | 46 | 17 | 31 | tới 0,30 m | 3288 |
+| `TrungNhe` | Trúng đòn nhẹ | 21 | | 7 | lùi 0,13 m | 3348 |
+| `TrungNang` | Trúng đòn nặng | 42 | | 22 | lùi 0,70 m | 3383 |
+| `NgaDay` | Ngã rồi đứng dậy | 122 | | 103 | lùi 1,00 m | 3439 |
+| `Chet` | Chết, nằm yên từ khung 66 | 80 | | | tại chỗ | 3575 |
+| `NhatDo` | Cúi nhặt đồ, chạm đồ ở khung 25 đến 27 | 64 | | 46 | tại chỗ | 3689 |
+| `UongBinh` | Uống bình, uống ở khung 30 đến 50 | 74 | | 50 | tại chỗ | 3767 |
+| `DayCua` | Đẩy cửa hai tay, đẩy ở khung 25 đến 66 | 100 | | | tới 1,20 m | 3855 |
+| `NgoiXuong`, `NgoiNghi`, `DungDay` | Ngồi xuống, ngồi nghỉ (lặp), đứng dậy | 72, 120, 64 | | | lùi rồi tới 0,30 m | 3969 |
+
+### Chỉnh động tác
 
 Số khung tính ở 30 hình/giây. Cột "Lăn hoặc nối đòn từ" là mốc gợi ý, chưa thử trong game. Phần di chuyển nằm ở `root`, để Unreal dùng làm root motion.
 
@@ -233,6 +274,10 @@ python chay.py lap_rap.py
 | `danh_nhe_1` | `danh_nhe_2`, `danh_nhe_3`, `danh_nhe_4` |
 | `lan_ne` | `chem_lan` |
 | `do_khien` | `gio_khien`, `ha_khien`, `do_trung`, `phan_don`, `vo_the_do` |
+| `tren_khong` | `nhay_len`, `tiep_dat`, `tiep_dat_manh` (chạy từng lệnh một) |
+| `tay_khong_tren_khong` | `tay_khong_nhay_len`, `tay_khong_tiep_dat`, `tay_khong_tiep_dat_manh` (chạy từng lệnh một) |
+| `tay_khong_dam_1` | `tay_khong_dam_2` |
+| `tay_khong_ngoi_nghi` | `tay_khong_ngoi_xuong`, `tay_khong_dung_day` |
 
 **Thay đổi trang phục** bằng cách bấm con mắt trong **Outliner**:
 
@@ -262,6 +307,32 @@ Muốn kèm động tác khác thì thêm tên vào sau `--dong`. Ví dụ trọ
 ```powershell
 python chay.py lap_rap.py --xuat --dong DanhManh
 ```
+
+## Bộ động tác dùng chung
+
+Cả 61 động tác ở trên nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+
+Nằm trong `blender/nhan_vat/dong_tac_chung`:
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `dong_tac_chung.blend` | Người mẫu trơn, không giáp, mang đủ động tác. Nhấn `Space` để xem |
+| `fbx/` | Mỗi động tác một file để nhập vào Unreal. Không đưa lên Git vì tạo lại được bằng lệnh dưới |
+
+**Nhân vật mới** chỉ cần dựng trên bộ xương Manny (lấy `khung.py` của Hoang Hiệp làm mẫu) là dùng được ngay. Áo choàng, vạt áo thì mỗi nhân vật tự làm riêng, vì file dùng chung chỉ có phần thân người.
+
+**Nhập vào Unreal:** kéo file FBX vào Content Browser, chọn skeleton `SK_Mannequin`. Động tác nào có ghi di chuyển thì mở ra và bật **Enable Root Motion** nếu muốn nhân vật tự dịch theo động tác.
+
+**Nhảy trong game** ghép từ ba động tác: `NhayLen` lúc bấm nhảy, `TrenKhong` lặp khi còn trên không, rồi `TiepDat` hoặc `TiepDatManh` lúc chạm đất. Độ cao do game quyết định, động tác chỉ có dáng người.
+
+Sau khi sửa động tác, chạy lại ở thư mục `blender/nhan_vat/hoang_hiep`:
+
+```powershell
+python chay.py xuat_chung.py
+python chay.py xuat_chung.py --fbx
+```
+
+Muốn xuất riêng vài động tác thì ghi thêm tên vào sau `--fbx`, ví dụ `--fbx NhayLen TayKhong_Di`.
 
 ## Lệnh cho map 1
 
