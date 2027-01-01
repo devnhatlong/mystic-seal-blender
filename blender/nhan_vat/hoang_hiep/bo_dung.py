@@ -406,6 +406,15 @@ def vai_theo_giap(objs):
         if t in O: _lot_theo(O[t], (la, vom))
 
 
+def xoan_theo_giap(objs):
+    """Goi sau vai_theo_giap: phan trong so upperarm_r cua giap vai, day da va ao nam duoi giap chuyen sang xuong xoan upperarm_twist_01_r, nhat dan ve 0 truoc khuyu, de giap khong bi cuon xuong duoi canh tay khi vung kiem len cao."""
+    J, E = GOC["upperarm_r"], GOC["lowerarm_r"]; a = E - J; L = np.linalg.norm(a); a = a / L; X = "upperarm_twist_01_r"
+    for o in objs:
+        t = o.name.split(".")[0]; ten = [g.name for g in o.vertex_groups]
+        if "upperarm_r" not in ten or X in ten or t == "HH_op_khuyu_r": continue
+        W = doc_trong_so(o, ten + [X]); i = ten.index("upperarm_r"); u = (verts(o) - J) @ a / L; f = np.ones(len(W)) if t in ("HH_vai_giap_r", "HH_la_vai_r", "HH_bang_xanh_r") else (u < .75) * 1. if t == "HH_dai_tay_r" else ss(1., .82, u); W[:, -1] = W[:, i] * f; W[:, i] *= 1 - f; ghi_trong_so(o, ten + [X], W)
+
+
 def _gan_nhat(V, ds, ten):
     """trong so cua diem giap gan nhat va khoang cach toi no"""
     C, W = [], []

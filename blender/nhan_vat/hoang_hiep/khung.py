@@ -74,6 +74,13 @@ def hai_doan(a, c, l1, l2, huong):
     d = c - a; L = min(np.linalg.norm(d), (l1 + l2) * .9995); d = don(d); x = (l1 * l1 - l2 * l2 + L * L) / (2 * L); n = np.asarray(huong, float); n = don(n - d * (n @ d)); return a + d * x + n * math.sqrt(max(l1 * l1 - x * x, 0)), a + d * L
 
 
+XOAN_VAI = (22., 1.45)         # giap vai phai: canh tay tren tu xoay quanh truc no qua bao nhieu do thi giap bat dau tra lai, va tra lai may phan (so sau lon hon thi giap nam len mat truoc nhieu hon)
+def xoan_vai(Rc, Ru):
+    """Vung kiem len cao, canh tay tren xoay quanh truc cua no toi 130 do; giap vai treo o vai nen chi xoay theo mot phan. Tra ve R cua xuong xoan upperarm_twist_01_r (giap vai va tay ao duoi giap an theo xuong nay)."""
+    a = don(GOC["lowerarm_r"] - GOC["upperarm_r"]); Q = Rc.T @ Ru; x = math.degrees(2 * math.atan2(np.array([Q[2, 1] - Q[1, 2], Q[0, 2] - Q[2, 0], Q[1, 0] - Q[0, 1]]) @ a, 1 + np.trace(Q))); u = math.copysign(max(0., abs(x) - XOAN_VAI[0]) * XOAN_VAI[1], x)
+    return Ru @ xoay(a, -u) if u else Ru.copy()
+
+
 def giai(T):
     """T = tham so tu the -> {xuong: (R 3x3 the gioi, vi tri khop)}. T: hong=(dx, dy, dz), xoay={xuong: goc3(...) cong them so voi cha}, co_tay={s: diem}, khuyu={s: huong khuyu}, co_chan={s: diem}, goi={s: huong goi},
     ban_chan={s: R}, luoi=huong mui kiem, tay={s: R them vao ban tay}, nam={s: (dot 1, dot 2, dot 3, ngon cai)} do, hoac dict nhu NAM_KIEM."""
@@ -87,6 +94,7 @@ def giai(T):
         if b[:-2] == "upperarm" and s in T.get("co_tay", {}):
             a0, b0, c0 = (GOC[k + s] for k in ("upperarm_", "lowerarm_", "hand_")); e, w = hai_doan(P[b], V(*T["co_tay"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), T["khuyu"][s]); n0, n = cheo(b0 - a0, c0 - b0), cheo(e - P[b], w - e)
             R[b] = khung3(e - P[b], n) @ khung3(b0 - a0, n0).T; R["_lo" + s] = khung3(w - e, n) @ khung3(c0 - b0, n0).T
+        if b == "upperarm_twist_01_r": R[b] = xoan_vai(R["clavicle_r"], R["upperarm_r"])
         if b[:-2] == "lowerarm" and "_lo" + s in R:
             R[b] = R.pop("_lo" + s); m = T.get("khien")
             if s == "r" and T.get("cuon_r"): R[b] = xoay(R[b] @ don(GOC["hand_r"] - GOC[b]), T["cuon_r"]) @ R[b]        # cang tay phai van theo ban tay cam kiem
@@ -162,7 +170,7 @@ THE["chien"]["cuon"] = _cuon(THE["chien"])
 
 
 def bones():
-    """(ten, cha, dau, cuoi) cac xuong duoc gan luoi. Xuong xoan (twist) va ik_* cua Manny co trong khung nhung khong gan luoi."""
+    """(ten, cha, dau, cuoi) cac xuong duoc gan luoi. Xuong xoan (twist) va ik_* cua Manny co trong khung nhung khong gan luoi, tru upperarm_twist_01_r (giap vai phai, xem xoan_vai)."""
     G = GOC; B = [("pelvis", None, V(0, -.02, .90), G["spine_01"])]; t = lambda a, b: G[b] + (G[b] - G[a]) * .9
     for a, b in (("spine_01", "spine_02"), ("spine_02", "spine_03"), ("spine_03", "spine_04"), ("spine_04", "spine_05"), ("spine_05", "neck_01"), ("neck_01", "neck_02"), ("neck_02", "head")): B.append((a, CHA[a], G[a], G[b]))
     B.append(("head", "neck_02", G["head"], V(0, -.02, 1.82)))
@@ -173,6 +181,7 @@ def bones():
             for i in (0, 1, 2, 3):
                 a = "%s_metacarpal%s" % (f, s) if i == 0 else "%s_%02d%s" % (f, i, s)
                 if a in G: B.append((a, CHA[a], G[a], G["%s_%02d%s" % (f, i + 1, s)] if i < 3 else t("%s_02%s" % (f, s), a)))
+    J, E = G["upperarm_r"], G["lowerarm_r"]; B.append(("upperarm_twist_01_r", "upperarm_r", J, J + (E - J) * .45))
     return B + THEM
 
 

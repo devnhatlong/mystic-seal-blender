@@ -213,9 +213,11 @@ Muốn chỉnh một động tác thì sửa file `_tk.py` của nó trong `don/
 | Trong file | Dùng để chỉnh |
 | --- | --- |
 | `THAN` | Hông, lưng, đầu, vai, tay khiên, bước chân, theo từng khung |
-| `MOC` | Vài điểm mà bàn tay, mũi kiếm hoặc lưỡi kiếm phải đi qua. Máy tự tìm phần còn lại của cánh tay |
+| `MOC` | Vài điểm mà bàn tay, mũi kiếm hoặc lưỡi kiếm phải đi qua. Máy tự tìm phần còn lại của cánh tay. Dòng `canhtay` là hướng từ vai tới khuỷu: số đầu càng âm thì khuỷu càng mở ra bên phải, số thứ ba càng lớn thì khuỷu càng cao |
 | `NANG` | Cánh tay trên phải nâng **ít nhất** bao nhiêu độ (0 là buông xuôi, 90 là ngang vai). Tăng số này nếu lúc vung còn thấy kẹp nách |
 | `DANG`, `KHOP` | Cánh tay trên được nâng **nhiều nhất** bao nhiêu độ (phải lớn hơn `NANG`), cổ tay và cẳng tay được gập, xoay tới đâu |
+
+Lúc giơ kiếm lên cao, khuỷu nên mở sang bên phải và cách đầu khoảng 40 cm. Để khuỷu áp sát đầu hoặc vắt ra trước ngực thì vai trông bị vặn. Giáp vai phải tự xoay ít hơn cánh tay để luôn nằm trên vai, chỉnh bằng `XOAN_VAI` trong `khung.py`.
 
 Sau đó chạy lệnh đầu để tính lại (khoảng 1 đến 2 phút), rồi chạy lệnh sau để ghép vào file `.blend` (khoảng 2 phút, lệnh này **ghi đè** `hoang_hiep.blend`). Mỗi lần tính lại, tay kiếm có thể xê dịch vài cm so với bản cũ dù bạn không sửa gì, nên hãy xem lại đòn đó sau khi ghép:
 
