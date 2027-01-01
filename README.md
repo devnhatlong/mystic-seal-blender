@@ -166,10 +166,10 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `bo_phan/` | Code dựng từng phần: `than` (giáp ngực, khăn xanh), `vat` (vạt áo, lưới xích, dây lưng), `tay`, `chan`, `dau` (mũ, mặt, mũ trùm), `vu_khi` (kiếm, khiên, vỏ kiếm), `choang` (áo choàng) |
 | `vat_lieu.py` | Vật liệu dùng chung: thép gỉ, da, vải, xích |
 | `lap_rap.py` | Ghép các phần, gắn xương, làm động tác, xuất FBX |
-| `don/` | 62 động tác: 35 cái có kiếm khiên, 27 cái tay không. File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
+| `don/` | 78 động tác: 39 cái có kiếm khiên, 39 cái tay không (kể cả leo thang). File `_tk.py` là bản thiết kế để sửa, file cùng tên không có `_tk` do máy tính ra |
 | `giai_tay.py` | Tự tìm chuyển động cánh tay cầm kiếm: khớp không vượt quá sức người, lưỡi đi đúng hướng chém, không đâm vào người hay khiên |
 | `thiet_ke_don.py`, `don_danh.py` | Code tính phần còn lại của động tác: thân, bước chân, khiên, áo choàng và vạt áo bay theo |
-| `buoc_di.py` | Code tính bước chân khi đi và chạy |
+| `buoc_di.py` | Code tính bước chân khi đi, chạy và lên xuống cầu thang |
 | `cam_vu_khi.py` | Cho động tác đi, chạy tay không cầm thêm kiếm khiên |
 | `xuat_unreal.py` | Xuất mô hình, kiếm, khiên và động tác cho Unreal, ra thư mục `fbx/` (không đưa lên Git) |
 | `xuat_chung.py`, `nguoi_mau.py` | Làm [bộ động tác dùng chung](#bộ-động-tác-dùng-chung) cho mọi nhân vật |
@@ -178,7 +178,7 @@ Tất cả nằm trong `blender/nhan_vat/hoang_hiep`.
 | `ref/` | Ảnh thiết kế |
 | `anh/` | Ảnh dựng trong Blender đặt cạnh bản thiết kế |
 
-**65 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 153 giây, `DungTho` là đứng thở khi cầm kiếm khiên (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), còn lại là 62 động tác ở hai bảng dưới.
+**81 động tác.** `TrinhDien` (đang bật) nối tất cả thành một đoạn dài 188 giây, `DungTho` là đứng thở khi cầm kiếm khiên (lặp 6 giây), `ChienDau` là thế chiến đấu (lặp 4 giây), còn lại là 78 động tác ở các bảng dưới.
 
 - **Xem lần lượt:** nhấn `Space`. Trên thanh thời gian có ghi tên từng cảnh, gõ số khung ở cột cuối vào ô khung hình hiện tại để nhảy tới. Diễn xong mỗi cảnh, nhân vật được đưa về chỗ cũ. Riêng cảnh đi bộ và chạy thì diễn tại chỗ.
 - **Xem riêng một động tác:** chọn `root`, mở **Dope Sheet**, đổi sang **Action Editor** rồi chọn tên động tác.
@@ -250,6 +250,31 @@ Tên đều bắt đầu bằng `TayKhong_`. Kiếm và khiên tự ẩn khi ch�
 | `DayCua` | Đẩy cửa hai tay, đẩy ở khung 25 đến 66 | 100 | | | tới 1,20 m | 4168 |
 | `NgoiXuong`, `NgoiNghi`, `DungDay` | Ngồi xuống, ngồi nghỉ (lặp), đứng dậy | 72, 120, 64 | | | lùi rồi tới 0,30 m | 4282 |
 
+### Cầu thang và thang leo
+
+**Cầu thang bậc.** Làm cho bậc sâu 32 cm, cao 20 cm như cầu thang đá trong map. Tốc độ tính theo phương ngang.
+
+| Động tác | Là gì | Số khung | Tốc độ | Trong `TrinhDien` (cầm kiếm, tay không) |
+| --- | --- | --- | --- | --- |
+| `LenBac`, `TayKhong_LenBac` | Đi lên (lặp) | 32 | 0,60 m/giây | 4552, 4810 |
+| `XuongBac`, `TayKhong_XuongBac` | Đi xuống (lặp) | 30 | 0,64 m/giây | 4648, 4906 |
+| `ChayLenBac`, `TayKhong_ChayLenBac` | Chạy lên (lặp) | 18 | 3,2 m/giây | 4738, 4996 |
+| `ChayXuongBac`, `TayKhong_ChayXuongBac` | Chạy xuống (lặp) | 18 | 3,2 m/giây | 4774, 5032 |
+
+**Thang leo.** Thanh ngang cách nhau 30 cm. Trước khi leo, kiếm và khiên được cất đi, nên cầm vũ khí hay tay không đều dùng chung bộ này.
+
+| Động tác | Là gì | Số khung | Trong `TrinhDien` |
+| --- | --- | --- | --- |
+| `Thang_Bam` | Từ dưới đất bám vào thang | 34 | 5068 |
+| `Thang_Len` | Leo lên hai thanh (lặp) | 32 | trong cảnh 5068 |
+| `Thang_LenDinh` | Trèo qua mép lên sàn | 89 | trong cảnh 5068 |
+| `Thang_Dung` | Dừng giữa thang, thở (lặp). `Thang_DungP` là bản đổi bên tay chân | 90 | trong cảnh 5068 |
+| `Thang_XuongDinh` | Từ trên sàn lùi xuống thang | 98 | 5378 |
+| `Thang_Xuong` | Leo xuống hai thanh (lặp) | 30 | trong cảnh 5378 |
+| `Thang_Roi` | Bước xuống đất, buông thang | 36 | trong cảnh 5378 |
+
+Bậc đá và thang gỗ hiện ra trong các cảnh này chỉ để xem cho dễ, không xuất sang Unreal. `Thang_XuongDinh` mở đầu bằng ba bước quay người 180°, nên game phải quay nhân vật theo bảng trong `fbx/duong_goc.json` (bộ điều khiển bên project Unreal đã làm sẵn). Chỗ đặt tay chân trên thang nằm ở `don/thang_bam_tk.py`, các động tác leo khác đều lấy từ đó nên đừng đổi tên file này.
+
 ### Chỉnh động tác
 
 Số khung tính ở 30 hình/giây. Cột "Lăn hoặc nối đòn từ" là mốc đang dùng trong game, sửa ở Blueprint `BP_NhanVatChung` bên project Unreal. Phần di chuyển nằm ở `root`, để Unreal dùng làm root motion.
@@ -284,6 +309,8 @@ python chay.py lap_rap.py
 | `tay_khong_dam_1` | `tay_khong_dam_2` |
 | `tay_khong_di`, `tay_khong_chay`, `tay_khong_chay_nhanh` | `di`, `chay`, `chay_nhanh` |
 | `tay_khong_ngoi_nghi` | `tay_khong_ngoi_xuong`, `tay_khong_dung_day` |
+| `tay_khong_len_bac`, `tay_khong_xuong_bac`, `tay_khong_chay_len_bac`, `tay_khong_chay_xuong_bac` | `len_bac`, `xuong_bac`, `chay_len_bac`, `chay_xuong_bac` |
+| `thang_bam` | Mọi động tác `thang_...` còn lại |
 
 **Thay đổi trang phục** bằng cách bấm con mắt trong **Outliner**:
 
@@ -326,7 +353,7 @@ python chay.py xuat_unreal.py --dong DanhManh
 
 ## Bộ động tác dùng chung
 
-Cả 64 động tác ở trên nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 80 động tác ở trên nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 
@@ -349,6 +376,23 @@ python chay.py xuat_chung.py --fbx
 ```
 
 Muốn xuất riêng vài động tác thì ghi thêm tên vào sau `--fbx`, ví dụ `--fbx NhayLen TayKhong_Di`.
+
+## Thang gỗ và chòi canh
+
+Nằm trong `blender/do_vat/thang_go`. Trong map Unreal, chòi đứng ở khoảng sân đổ nát giữa cầu gỗ và cầu dây.
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `thang_choi.blend` | Chòi canh và thang đã lắp, để xem và lấy số đo |
+| `dung_thang.py`, `khoi.py` | Code dựng hình. Lệnh dưới **ghi đè** `thang_choi.blend` và `fbx/` |
+| `ve_tex.py`, `tex/` | Code vẽ ảnh vật liệu gỗ, dây, sắt và các ảnh đó |
+| `fbx/` | Chòi và từng đoạn thang để nhập vào Unreal. Thang ghép từ các đoạn nên dài bao nhiêu cũng được |
+
+```powershell
+& "D:\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup --python blender/do_vat/thang_go/dung_thang.py
+```
+
+Đưa sang Unreal: xem mục **Cầu thang và thang leo** trong README bên project Unreal.
 
 ## Lệnh cho map 1
 

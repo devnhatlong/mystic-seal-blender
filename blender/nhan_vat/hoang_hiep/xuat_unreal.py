@@ -1,10 +1,11 @@
 """Xuat Hoang Hiep cho Unreal: nhan vat (khong kem kiem khien), kiem, khien rieng, va moi dong tac (du xuong ao choang, vat ao, vu khi).
 Chay:  python chay.py xuat_unreal.py                 -> fbx/hoang_hiep.fbx, fbx/kiem.fbx, fbx/khien.fbx, fbx/cho_deo.json (cho deo kiem trong vo, khien sau lung)
-       python chay.py xuat_unreal.py --dong [Chay ...] -> fbx/dong_tac/<ten>.fbx (khong ghi ten nao = tat ca)
+       python chay.py xuat_unreal.py --dong [Chay ...] -> fbx/dong_tac/<ten>.fbx (khong ghi ten nao = tat ca), fbx/duong_goc.json (duong di cua nhan vat khi vao, ra thang leo)
+       --ra <thu muc>: ghi vao thu muc khac.
 Sau do chay Scripts/nhan_vat.py ben project Unreal de nhap. Nguon: hoang_hiep.blend dang co (ke ca phan sua tay); dong tac thi tinh lai tu don/."""
 from bo_dung import *
 import json, lap_rap as L, xuat_chung as C
-RA = os.path.join(HERE, "fbx"); A_ = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+A_ = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; RA = A_[A_.index("--ra") + 1] if "--ra" in A_ else os.path.join(HERE, "fbx")
 VU_KHI = {"HH_kiem": ("kiem", "sword_r"), "HH_khien": ("khien", "shield_l")}
 LUNG = dict(cho=(0., 1.19), nghieng=-16, nga=-.30, ho=-.07)          # khien deo sau lung: tam (x, z), do nghieng, ngua theo suon ao choang, khoang ho voi ao (am = an vao ao cho ap lung)
 
@@ -53,7 +54,19 @@ def nhay_chem_khong():
 
 def dong(ten):
     import don_danh as DD
-    ten = ten or ["DungTho", "ChienDau", *DD.DON, "NhayChemKhong"]; goc = DD.don_da_tinh; K = nhay_chem_khong() if "NhayChemKhong" in ten else None; DD.don_da_tinh = lambda t: K if t == "NhayChemKhong" else goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac"))
+    ten = ten or ["DungTho", "ChienDau", *DD.DON, "NhayChemKhong"]; goc = DD.don_da_tinh; K = nhay_chem_khong() if "NhayChemKhong" in ten else None; DD.don_da_tinh = lambda t: K if t == "NhayChemKhong" else goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac()
 
 
-if __name__ == "__main__": dong([x for x in A_ if x[:2] != "--"]) if "--dong" in A_ else nguoi()
+def luoi_bac():
+    """Dong tac cau thang: giua mat bac dau tien cach goc nhan vat bao xa luc bat dau, va mot vong di duoc bao xa (cm). Game dua vao do de canh cho chan roi dung giua bac."""
+    import don_danh as DD
+    J = {t: dict(giua=round(D["bac"]["moc"] * 100, 2), vong=round(float(-DD.v3(DD.dich_goc(D))[1]) * 100, 2)) for t, D in ((t, DD.DON[t]) for t in DD.DON) if D.get("bac")}; json.dump(J, open(os.path.join(RA, "luoi_bac.json"), "w")); print("LUOI BAC", J)
+
+
+def duong_goc():
+    """Vao va ra thang leo: game tu dat nhan vat theo duong nay (khoi va cham tat), moi khung mot bo ba: ve phia truoc (cm), con phai quay phai bao nhieu do nua, len cao (cm)."""
+    import don_danh as DD
+    J = {t: [[round(float(-g[1]) * 100, 2), round(float(DD.cong(DD.DON[t]["quay"], f)[0]), 2) if DD.DON[t].get("quay") else 0., round(float(g[2]) * 100, 2)] for f, g in enumerate(map(DD.v3, DD.don_da_tinh(t)["goc"]))] for t in ("Thang_Bam", "Thang_Roi", "Thang_LenDinh", "Thang_XuongDinh") if t in DD.DON.f}; json.dump(J, open(os.path.join(RA, "duong_goc.json"), "w")); print("DUONG GOC", {t: (len(q) - 1, q[-1]) for t, q in J.items()})
+
+
+if __name__ == "__main__": dong([x for i, x in enumerate(A_) if x[:2] != "--" and (i == 0 or A_[i - 1] != "--ra")]) if "--dong" in A_ else nguoi()
