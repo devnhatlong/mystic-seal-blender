@@ -89,7 +89,7 @@ def cho_deo(rig, W, D, lung=dict(cho=(.0, 1.22), nghieng=0., nga=.10, ho=.006, l
 
 # ------------------------------------------------------------------ file Blender de xem
 CANH_KIEM = [("dung tho", ["TN_DungTho"]), ("di bo", ["TN_Di"] * 4), ("chay", ["TN_Chay"] * 4), ("gio khien, do, ha khien", ["TN_GioKhien", "TN_DoKhien", "TN_HaKhien"]), ("di trong the thu", ["TN_DiToi", "TN_DiToi"]), ("lui trong the thu", ["TN_DiLui", "TN_DiLui"]), ("ngoi xuong, ngoi, dung day", ["TN_NgoiXuong", "TN_Ngoi", "TN_DungDay"]), ("di rinh", ["TN_NgoiDi"] * 4), ("nhay", ["TN_NhayLen", "TN_TiepDat"]), ("chem nhe", ["TN_DanhNhe1"]), ("trong kich", ["TN_DanhManh"]), ("lan ne", ["TN_LanNe"])]
-CANH_KHONG = [("dung tho", ["TN_TayKhong_DungTho"]), ("di bo", ["TN_TayKhong_Di"] * 4), ("chay", ["TN_TayKhong_Chay"] * 4), ("ngoi xuong, ngoi, dung day", ["TN_TayKhong_NgoiXuong", "TN_TayKhong_Ngoi", "TN_TayKhong_DungDay"]), ("di rinh", ["TN_TayKhong_NgoiDi"] * 4), ("dam", ["TayKhong_Dam1"])]
+CANH_KHONG = [("dung tho", ["TN_TayKhong_DungTho"]), ("di bo", ["TN_TayKhong_Di"] * 4), ("chay", ["TN_TayKhong_Chay"] * 4), ("ngoi xuong, ngoi, dung day", ["TN_TayKhong_NgoiXuong", "TN_TayKhong_Ngoi", "TN_TayKhong_DungDay"]), ("di rinh", ["TN_TayKhong_NgoiDi"] * 4), ("the thu", ["TN_TayKhong_ChienDau"]), ("chuoi 5 don", ["TN_TayKhong_Da"]), ("dam manh", ["TN_TayKhong_DamManh"]), ("dam tu luc", ["TN_TayKhong_DamTuLuc"]), ("dam khi chay", ["TN_TayKhong_DamChay"]), ("lan roi dam", ["TN_TayKhong_DamLan"]), ("nhay dam", ["TN_TayKhong_NhayDam"]), ("ha tay, dung tho", ["TN_TayKhong_VeDungTho", "TN_TayKhong_DungTho"])]
 
 
 def luu_xem(p, rig, objs, canh, an):

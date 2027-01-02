@@ -411,9 +411,10 @@ python chay.py lap_do.py --xuat
 
 ### Bộ dáng theo ảnh chụp
 
-59 động tác tên bắt đầu bằng `TN_`. Samurai và người mặc định đang dùng bộ này, Hoang Hiệp vẫn dùng bộ cũ.
+72 động tác tên bắt đầu bằng `TN_`. Samurai và người mặc định đang dùng bộ này, Hoang Hiệp vẫn dùng bộ cũ.
 
 - **Dựng mới theo ảnh:** đứng, đi, giơ khiên và đi quanh khi thủ, ngồi rình, nhảy và tiếp đất, kèm bản tay không của đứng, đi, ngồi.
+- **Dựng mới:** 13 động tác đánh tay không, xem [Đòn đấm](#đòn-đấm).
 - **Lấy động tác cũ rồi chỉnh tay:** chạy, cầu thang, lăn, mọi đòn đánh, đỡ và trúng đòn. Chân và thân giữ nguyên, chỉ đổi cách cầm. Riêng `TN_DoTrung` dựng theo thế thủ mới, còn `TN_PhanDon`, `TN_VoTheDo`, `TN_TiepDatManh` có vài khung đầu chuyển từ tư thế mới sang.
 
 Cách cầm của bộ này:
@@ -436,11 +437,40 @@ python chay.py bo_tn.py
 python chay.py xuat_unreal.py --dong TN_Di
 ```
 
-Lệnh đầu tính lại cả bộ. Đừng sửa tay các file `don/tn_*.py` vì lệnh này ghi đè lên chúng.
+Lệnh đầu tính lại cả bộ, trừ các đòn đấm. Đừng sửa tay các file `don/tn_*.py` vì lệnh này ghi đè lên chúng.
+
+### Đòn đấm
+
+Tên đầy đủ là `TN_TayKhong_` cộng tên trong bảng. Đòn nào cũng bắt đầu từ thế thủ `ChienDau`, hoặc từ đòn đứng trước nó, và về lại thế thủ. Xem trong `nguoi_mac_dinh.blend`, từ khung 672.
+
+| Động tác | Là gì | Số khung | Chạm mục tiêu | Lăn hoặc nối đòn từ | Di chuyển |
+| --- | --- | --- | --- | --- | --- |
+| `Dam1` | Đấm thẳng tay trái | 30 | 8 | 14 (nối `Dam2`) | tới 0,20 m |
+| `Dam2` | Đấm thẳng tay phải, xoay hông | 34 | 10 | 16 (nối `Dam3`) | tới 0,22 m |
+| `Dam3` | Móc ngang tay trái | 36 | 8 | 16 (nối `Dam4`) | tới 0,10 m |
+| `Dam4` | Móc từ dưới lên bằng tay phải | 38 | 9 | 16 (nối `Da`) | tới 0,12 m |
+| `Da` | Đá thẳng chân phải, kết chuỗi | 46 | 19 | 31 | tới 0,30 m |
+| `DamManh` | Đấm mạnh: vung tay phải từ sau vai xuống | 56 | 20 | 36 | tới 0,42 m |
+| `DamTuLuc` | Đấm tụ lực: giữ ở khung 19 đến 46, rồi lao người đấm | 100 | 58 | 76 | tới 0,95 m |
+| `DamChay` | Lao tới đấm khi đang chạy nhanh | 46 | 14 | 28 | tới 2,72 m |
+| `DamLan` | Đấm móc lên ngay sau khi lăn | 40 | 9 | 18 đến 20 | tới 0,50 m |
+| `NhayDam` | Nhảy đấm xuống | 66 | 39 |  | tới 1,45 m |
+| `NhayDamKhong` | Như trên, bỏ phần bay lên vì độ cao do game quyết định. Game dùng bản này | 66 | 39 |  | tới 1,45 m |
+| `ChienDau` | Thế thủ: hai nắm tay che mặt, chân trái trước (lặp) | 60 |  |  | tại chỗ |
+| `VeDungTho` | Từ thế thủ buông tay về đứng thường | 32 |  |  | tại chỗ |
+
+Muốn chỉnh thì sửa `bo_dam.py` trong `hoang_hiep`: thế thủ nằm trong `THU`, mỗi đòn là một hàm cùng tên (`dam1`, `dam_manh`, ...). Cách ghi từng kênh có ở đầu file. Sửa xong thì chạy hai lệnh này, rồi nhập vào Unreal như các động tác khác:
+
+```powershell
+python chay.py bo_dam.py TN_TayKhong_Dam1
+python chay.py xuat_unreal.py --dong TN_TayKhong_Dam1
+```
+
+Năm đòn trong chuỗi nối tiếp nhau, nên sửa `Dam1` thì tính lại và xuất cả `Dam2`. Không ghi tên nào thì lệnh đầu tính lại hết 13 động tác.
 
 ## Bộ động tác dùng chung
 
-Cả 82 động tác của Hoang Hiệp và 59 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 82 động tác của Hoang Hiệp và 72 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 
