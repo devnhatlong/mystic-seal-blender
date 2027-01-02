@@ -88,7 +88,7 @@ def _tron(v): return {k: _tron(x) for k, x in v.items()} if isinstance(v, dict) 
 def ghi(D, p, dau):
     D = _tron(D)
     t = ("ten", "n", "tien", "dich", "lap", "dat", "bat_dau", "ket_thuc", "the", "roi", "khong_ve", "guong", "pha"); s = "# %s\nDON = dict(%s,\n" % (dau, ", ".join("%s=%r" % (k, D[k]) for k in t if k in D))
-    s += ",\n".join("    %s=%r" % (k, v) for k, v in D.items() if k not in t) + ")\n"; open(p, "w", encoding="utf8", newline="\n").write(s)
+    s += ",\n".join("    %s=%r" % (k, v) for k, v in D.items() if k not in t) + ")\n"; open(p + ".tmp", "w", encoding="utf8", newline="\n").write(s); os.replace(p + ".tmp", p)          # ghi xong moi thay, de may lenh chay song song khong doc phai file do dang
 
 
 if __name__ == "__main__":

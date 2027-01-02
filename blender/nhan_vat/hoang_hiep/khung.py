@@ -70,6 +70,22 @@ _r = TAY["r"]; _a = don(_r["t"] * math.cos(math.radians(NAM_KIEM["cheo"])) + _r[
 KIEM = dict(huong=_a, tam=_c, nuom=_c - _a * .125, chan_kiem=_c + _a * .080, mui=_c + _a * (.080 + DAI_KIEM["luoi"]), mat=None)   # mat (tinh ben duoi): phap tuyen mat phang luoi kiem; chan kiem nam doc truc cheo(huong, mat)
 
 
+# khien co TAY CAM O GIUA (khien tron cua bo TN_): mot thanh ngang sau lung khien, ban tay trai nam y nhu tay phai nam chuoi kiem (soi guong). T["khien_giua"] = True thi giai() dung cho nay thay cho quai lech tam cua khien mui nhon.
+# tam = giua tay cam trong long ban tay, huong = truc tay cam (ut -> tro), cao = tu dinh vom mat truoc khien toi truc tay cam (m), mu = mat khien duoc lech khoi mu ban tay bao nhieu do (ngoai khoang nay cang tay hay dot ngon cham van), co = co tay be toi da (do) cho tay cam nam ngang voi mat khien
+def _guong_nam(n): return {k: v if k == "khum" else tuple(round(float(x) * d, 3) for x, d in zip(v, (1, -1, -1, 1, 1) if k == "thumb" else (1, 1, 1, -1))) for k, v in n.items()}
+_g = V(-1, 1, 1); QUAI = dict(huong=KIEM["huong"] * _g, tam=KIEM["tam"] * _g, cao=.074, mu=(24., 104.), co=28.,
+    nam=_guong_nam(dict(index=(24.1, 75.0, 34.9, 2.0), middle=(53.9, 56.5, 37.7, 2.5), ring=(72.6, 41.0, 49.9, -1.0), pinky=(83.5, 32.6, 30.8, -6.4), thumb=(2.4, 30.6, 27.7, 10.7, 59.5), khum=0.)))
+def _co_khien(R, n):
+    """Be co tay trai cho tay cam vuong goc voi phap tuyen khien n (nhieu nhat QUAI["co"] do)."""
+    a = R @ QUAI["huong"]; k = cheo(a, n); l = np.linalg.norm(k)
+    if l < 1e-3: return R
+    x = math.degrees(math.atan2(l, a @ n)) - 90; return xoay(k, QUAI["co"] * math.tanh(x / QUAI["co"]) * min(1., l / .35)) @ R
+def _mat_khien(R, n):
+    """Huong tam khien khi nam o giua: tay cam nam doc truc ngang cua khien, mat khien quay quanh tay cam cho gan n nhat trong khoang QUAI["mu"]."""
+    a = R @ QUAI["huong"]; m = don(R @ -TAY["l"]["q"] - a * (a @ R @ -TAY["l"]["q"])); d = cheo(a, m); d = d if d @ (R @ TAY["l"]["h"]) > 0 else -d; x = math.degrees(math.atan2(n @ d, n @ m)); x = x + 360 if x < -116 else x; lo, hi = QUAI["mu"]; e = 12.
+    x = lo + e * math.exp((x - lo - e) / e) if x < lo + e else hi - e * math.exp((hi - e - x) / e) if x > hi - e else x; x = math.radians(x); n = m * math.cos(x) + d * math.sin(x); return khung3(cheo(n, -a), n) @ khung3(KHIEN["u"], KHIEN["n"]).T
+
+
 # ================================================================== tu the
 IK = dict(ik_foot_l="foot_l", ik_foot_r="foot_r", ik_hand_gun="hand_r", ik_hand_r="hand_r", ik_hand_l="hand_l")          # xuong phu cua Unreal phai di theo ban chan, ban tay: bo chinh ban chan trong game doc cac xuong nay
 def hai_doan(a, c, l1, l2, huong):
@@ -129,7 +145,8 @@ def ngon_tk(s, x):
 def giai(T):
     """T = tham so tu the -> {xuong: (R 3x3 the gioi, vi tri khop)}. T: hong=(dx, dy, dz), xoay={xuong: goc3(...) cong them so voi cha}, co_tay={s: diem}, khuyu={s: huong khuyu}, co_chan={s: diem}, goi={s: huong goi},
     ban_chan={s: R}, luoi=huong mui kiem, tay={s: R them vao ban tay}, nam={s: (dot 1, dot 2, dot 3, ngon cai)} do, hoac dict nhu NAM_KIEM."""
-    R, P, X = {}, {}, T.get("xoay", {})
+    R, P, X = {}, {}, T.get("xoay", {}); giua = T.get("khien_giua") and "khien" in T
+    if giua: X = {k: v for k, v in X.items() if k != "thumb_01_l"}; T = {**T, "nam": {**T.get("nam", {}), "l": QUAI["nam"]}}
     for b in THU_TU:
         p = CHA[b]; s = b[-1]
         if p is None: R[b], P[b] = np.eye(3), GOC[b].copy()
@@ -140,7 +157,7 @@ def giai(T):
             a0, b0, c0 = (GOC[k + s] for k in ("upperarm_", "lowerarm_", "hand_")); e, w = hai_doan(P[b], V(*T["co_tay"][s]), np.linalg.norm(b0 - a0), np.linalg.norm(c0 - b0), T["khuyu"][s]); n0, n = cheo(b0 - a0, c0 - b0), cheo(e - P[b], w - e)
             R[b] = khung3(e - P[b], n) @ khung3(b0 - a0, n0).T; R["_lo" + s] = khung3(w - e, n) @ khung3(c0 - b0, n0).T
         if b == "upperarm_twist_01_r": R[b] = xoan_vai(R["clavicle_r"], R["upperarm_r"])
-        if b[:-2] == "lowerarm" and "_lo" + s in R and s in T.get("ban", {}): R[b] = R.pop("_lo" + s) @ xoay(TK[s]["a"], TK[s]["dau"] * van_cang(T["ban"][s][0]))        # tay khong: cang tay van mot phan theo ban tay
+        if b[:-2] == "lowerarm" and "_lo" + s in R and s in T.get("ban", {}): R[b] = R.pop("_lo" + s) @ xoay(TK[s]["a"], TK[s]["dau"] * van_cang(T["ban"][s][0])); R[b] = xoay(R[b] @ don(GOC["hand_r"] - GOC["lowerarm_r"]), T["cuon_r"]) @ R[b] if s == "r" and T.get("cuon_r") else R[b]        # tay khong: cang tay van mot phan theo ban tay
         if b[:-2] == "lowerarm" and "_lo" + s in R:
             R[b] = R.pop("_lo" + s); m = T.get("khien")
             if s == "r" and T.get("cuon_r"): R[b] = xoay(R[b] @ don(GOC["hand_r"] - GOC[b]), T["cuon_r"]) @ R[b]        # cang tay phai van theo ban tay cam kiem
@@ -156,7 +173,9 @@ def giai(T):
         if b == "hand_r" and "luoi" in T: R[b] = khung3(T["luoi"], R["lowerarm_r"] @ don(GOC["hand_r"] - GOC["lowerarm_r"])) @ khung3(KIEM["huong"], TAY["r"]["h"]).T
         if b[:-2] == "hand" and s in T.get("tay", {}): R[b] = R[b] @ T["tay"][s]
         if b == "hand_r" and "ban_tay_r" in T: R[b] = T["ban_tay_r"]        # don danh: huong ban tay tinh san
-        if b == "shield_l" and "khien_u" in T:          # khien xoay rieng trong tay, ban tay van nam dung quai
+        if b == "hand_l" and giua: R[b] = _co_khien(R[b], don(V(*T["khien"])))
+        if b == "shield_l" and giua: R[b] = _mat_khien(R["hand_l"], don(V(*T["khien"]))); P[b] = P["hand_l"] + R["hand_l"] @ (QUAI["tam"] - GOC["hand_l"]) + R[b] @ KHIEN["n"] * QUAI["cao"]
+        elif b == "shield_l" and "khien_u" in T:          # khien xoay rieng trong tay, ban tay van nam dung quai
             h, k = TAY["l"]["c"], KHIEN; R[b] = khung3(T["khien_u"], T["khien"]) @ khung3(k["u"], k["n"]).T; P[b] = P["hand_l"] + R["hand_l"] @ (h - GOC["hand_l"]) - R[b] @ (h - GOC[b])
         if b.startswith("skirt_") and "_01_" in b and "co_chan" in T:          # vat ao nuong theo dui
             d = R["thigh_" + s] @ R["pelvis"].T; k = {"f": .85, "s": .65, "b": .40}[b[6]]; w = np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]]) / 2; g = math.degrees(math.asin(min(1, np.linalg.norm(w)))); w = w * (1, 1, 0)
@@ -208,12 +227,12 @@ _K, _CAI = dict(r=NAM_KIEM, l=(58, 75, 45, 38)), goc3(x=-55.4, y=12.1, z=32.6)  
 _CO = dict(l=(.300, -.125, .082), r=(-.295, .100, .082)), dict(l=(.32, -1, 0), r=(-.50, -1, 0)), dict(l=goc3(z=22), r=goc3(z=-30))
 _CN = dict(l=(.190, -.195, .082), r=(-.215, .330, .190)), dict(l=(.25, -1, .6), r=(-.55, -1, -.5)), dict(l=goc3(z=12), r=goc3(z=-14) @ goc3(x=58))
 THE["tn_dung"] = dict(hong=(0, .005, -.046), xoay=dict(pelvis=goc3(x=1, z=-5), spine_01=goc3(x=2, z=2), spine_03=goc3(x=3, z=3), neck_01=goc3(x=2), head=goc3(x=2), clavicle_l=goc3(y=2), clavicle_r=goc3(y=-2), thumb_01_l=_CAI),          # dung tha long, kiem ha thap, hai chan dang rong
-    co_chan=_CO[0], goi=_CO[1], ban_chan=_CO[2], co_tay=dict(r=(-.392, -.055, .915), l=(.402, -.030, .905)), khuyu=dict(r=(-.55, 1, .1), l=(.6, 1, .1)), luoi=(-.20, -.94, -.25), khien=(1, -.30, .10), khien_u=(.10, .10, 1), nam=_K)
+    co_chan=_CO[0], goi=_CO[1], ban_chan=_CO[2], co_tay=dict(r=(-.372, -.060, .915), l=(.402, -.030, .905)), khuyu=dict(r=(-.55, 1, .1), l=(.6, 1, .1)), luoi=(.10, -.96, -.26), khien=(1, -.30, .10), khien_u=(.10, .10, 1), nam=_K)
 THE["tn_thu"] = dict(hong=(.0, .040, -.185), xoay=dict(pelvis=goc3(x=7, z=-22), spine_01=goc3(x=9, z=4), spine_03=goc3(x=9, z=6), spine_05=goc3(x=5, z=3), neck_01=goc3(x=-8, z=5), head=goc3(x=-12, z=4), clavicle_l=goc3(y=-5, z=-10), thumb_01_l=_CAI),          # thu sau khien: chan trai truoc, khien dua thang ra, kiem ha ben hong
     co_chan=dict(l=(.175, -.335, .082), r=(-.190, .375, .082)), goi=dict(l=(.22, -1, 0), r=(-.70, -1, 0)), ban_chan=dict(l=goc3(z=6), r=goc3(z=-52)),
-    co_tay=dict(r=(-0.387, -0.094, 0.828), l=(.090, -.455, 1.275)), khuyu=dict(r=(-0.15, 0.99, 0.01), l=(.75, .05, -1)), luoi=(-.50, -.80, -.31), khien=(.06, -1, .08), khien_u=(0, .06, 1), nam=_K)
+    co_tay=dict(r=(-0.372, -0.100, 0.828), l=(.100, -.440, 1.160)), khuyu=dict(r=(-0.15, 0.99, 0.01), l=(.75, .05, -1)), luoi=(.07, -.95, -.30), khien=(.06, -1, .08), khien_u=(0, .06, 1), nam=_K)
 THE["tn_ngoi"] = dict(hong=(.0, .115, -.465), xoay=dict(pelvis=goc3(x=21, z=-10), spine_01=goc3(x=15, z=3), spine_03=goc3(x=17, z=4), spine_05=goc3(x=11, z=2), neck_01=goc3(x=-23), head=goc3(x=-31), thumb_01_l=_CAI),          # ngoi thap di rinh: ban chan trai phang, goi phai sat dat
-    co_chan=_CN[0], goi=_CN[1], ban_chan=_CN[2], co_tay=dict(r=(-0.371, -0.091, 0.381), l=(0.363, -0.244, 0.496)), khuyu=dict(r=(-0.18, 0.94, 0.3), l=(0.17, 0.98, 0.06)), luoi=(0.03, -0.99, 0.08), khien=(1, -.35, .15), khien_u=(0, .1, 1), nam=_K)
+    co_chan=_CN[0], goi=_CN[1], ban_chan=_CN[2], co_tay=dict(r=(-0.371, -0.091, 0.381), l=(0.402, -0.244, 0.496)), khuyu=dict(r=(-0.18, 0.94, 0.3), l=(0.17, 0.98, 0.06)), luoi=(0.03, -0.99, 0.08), khien=(1, -.35, .15), khien_u=(0, .1, 1), nam=_K)
 # tay khong cua cung cac the do (ten bat dau bang "khong": tay theo goc khop canh, ban, ngon)
 THE["khong_tn"] = dict(hong=(0, .005, -.046), xoay=dict(pelvis=goc3(x=1, z=-4), spine_01=goc3(x=2, z=1), spine_03=goc3(x=4, z=2), spine_05=goc3(x=2), neck_01=goc3(x=3, z=1), head=goc3(x=-2)), co_chan=dict(l=(.290, -.130, .082), r=(-.290, .100, .082)), goi=_CO[1], ban_chan=_CO[2],
     canh=dict(r=(-12.6, 23.4, 6.5, 42.8), l=(-11.9, 22.6, 4.8, 43.4)), ban=dict(r=(-13.6, -4, 2), l=(-13.4, -4, 0.1)), ngon=dict(r=10.97, l=10.97))          # khuyu dua ra sau lung, cang tay gap ra truoc; nam dam quay dung nhu dang cam kiem chi ra truoc (ngon cai phia truoc, mu tay ra ngoai)
@@ -240,10 +259,8 @@ def _cuon(T):
     """Goc ngua cang tay trai (do) de truc nam cua ban tay trung truc quai khien; quai doi xung nen lay chieu xoay it hon."""
     G = giai({**T, "cuon": 0.}); R = G["lowerarm_l"][0]; f = R @ don(GOC["hand_l"] - GOC["lowerarm_l"]); a, b = (don(x - f * (x @ f)) for x in (R @ TAY["l"]["t"], G["shield_l"][0] @ TAY["l"]["t"])); g = math.degrees(math.atan2(cheo(a, b) @ f, a @ b)); return (g + 90) % 180 - 90
 THE["chien"]["cuon"] = _cuon(THE["chien"])
-def _cuon_khien(T):
-    """Goc ngua cang tay trai (do) dung bang luc giai() tu xoay cang tay cho mat khien quay ve T["khien"]: ghi san de hai tu the noi suy duoc voi nhau."""
-    A, B = (giai(x)["lowerarm_l"][0] for x in ({**T, "cuon": 0.}, T)); f = A @ don(GOC["hand_l"] - GOC["lowerarm_l"]); M = B @ A.T; return math.degrees(math.atan2(V(M[2, 1] - M[1, 2], M[0, 2] - M[2, 0], M[1, 0] - M[0, 1]) @ f, np.trace(M) - 1))
-for _t in ("tn_dung", "tn_thu", "tn_ngoi"): THE[_t]["cuon"] = _cuon_khien(THE[_t])
+up_cang = lambda v: TK["l"]["g0"] + TK["l"]["dau"] * v          # cang tay trai up v do (0 = ngon cai huong len khi khuyu gap 90 do, am = ngua) -> gia tri kenh "cuon"
+for _t, _v in (("tn_dung", -8), ("tn_thu", -65), ("tn_ngoi", 0)): THE[_t].update(khien_giua=True, cuon=up_cang(_v))          # khien tron, tay cam o giua: goc up chon sao cho co tay gan nhu khong phai be
 
 
 def bones():

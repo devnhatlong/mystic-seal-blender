@@ -393,12 +393,8 @@ def dung_vo():
 RK, DK, VM = KHIEN_TRON["r"], KHIEN_TRON["day"], KHIEN_TRON["vom"]; RD = RK - .0085; RT = .0088          # RD: tam day thung om vanh, RT: ban kinh day
 mt_ = lambda r: VM * (r / RK) ** 2                                        # mat truoc: y cua mat ngoai (dinh vom o y = 0, lui dan ve phia nguoi)
 ms_ = lambda r: mt_(r) + DK - .0035 * ss(.16, RK, r)                       # mat sau
-TAM = np.array([-.2372, -.1660, -.0975, -.0270, .0385, .1090, .1715, .2372]); GZ = (.116, -.012, -.140)          # mep cac tam van; do cao ba nep sat sau lung
-CN = rieng("khien", TAY["l"]["c"])                                          # tam nam tay
-def _truc_nam():
-    """Truc nam cua tay trai trong he khien: lay dung nhu the chien dau ma moi dong tac danh dung chung (khien gan vao cang tay theo the do)."""
-    g = giai(THE["chien"]); return huong_rieng("khien", g["shield_l"][0].T @ g["hand_l"][0] @ TAY["l"]["t"])
-TN = _truc_nam(); XA = .078                                                # XA: nua khoang cach hai chan quai
+TAM = np.array([-.2372, -.1660, -.0975, -.0270, .0385, .1090, .1715, .2372]); GZ = (.132, 0., -.132)          # mep cac tam van; do cao ba nep sat sau lung, nep giua do tay cam
+YT, RT_, XM, XC, XD = QUAI["cao"], .0130, .0662, .150, (.108, .136)          # tay cam nam ngang (truc x) qua dung tam khien: cach dinh vom mat truoc, ban kinh thanh go, x cua hai ma sat, dau chan ma, hai dinh tan moi chan. Nam tay om vua thanh go nay (khung.QUAI["nam"]), lung ban tay cach mat go 4 mm
 
 
 def van_go():
@@ -423,8 +419,8 @@ def van_go():
 
 
 def dinh_truoc():
-    """(x, z) cac dinh THAT o mat truoc: hang tren bo dinh gan chan quai, thay bang hai dinh chan quai."""
-    return [(x, z) for z in GZ for x in dinh_x(z) if z != GZ[0] or min(abs(x - CN[0] - h * XA) for h in (1, -1)) > .030] + [(CN[0] + h * XA, GZ[0]) for h in (1, -1)]
+    """(x, z) cac dinh THAT o mat truoc: hang giua thay bang cac dinh tan cua chan ma sat."""
+    return [(x, z) for z in GZ for x in dinh_x(z) if z != GZ[1] or abs(x) > XC + .02] + [(h * x, GZ[1]) for h in (1, -1) for x in XD]
 dinh_x = lambda z0: [(a + b) / 2 + .004 * math.sin(i * 2.3 + z0 * 40) for i, (a, b) in enumerate(zip(TAM, TAM[1:])) if math.hypot((a + b) / 2, z0) < .212]
 def phap_sau(x, z): r = math.hypot(x, z); g = 2 * VM * r / RK ** 2; return don(V(-g * x / max(r, 1e-6), 1, -g * z / max(r, 1e-6)))
 
@@ -439,19 +435,37 @@ def nep_sat(z0, thap=False, seed=0):
     P, N = verts(o), normals(o); h, s = vet_chem(P, N, 7, (.02, .05), .0009, 3 + seed); deform(o, lambda P, N: P + N * (.00045 * bua(P, 75, seed) + .0003 * fbm(P, 60, 4, seed=seed) + .0005 * h)[:, None]); ve_gi(o, W - np.abs(P[:, 2] - z0), np.array([(x0, ms_(math.hypot(x0, z0)) + D, z0) for x0 in dinh_x(z0)]), rong=.006, r=.012, seed=seed); mon(o); o.data.materials.append(bpy.data.materials.get("SatKhien") or kim("SatKhien", ("#2E2A27", "#57504A", "#A0968B"), (.50, .70), .9, gi=.46, ban=.45, k=.4)); return o
 
 
-RQ = .0062                                                                # ban kinh day quai (met)
-def duong_quai(n=200):
-    """Quai thung: tu vong sat ben nay, qua long ban tay theo truc TN, sang vong sat ben kia. Nam tay trai khep sat truc quai (dau ngon cach truc ~1 mm o moi dong tac) nen quai de manh: RQ day, RQ + .0021 cho quan da, hai dau van day cho kin long dem sat."""
-    a = TN if TN[0] > 0 else -TN; c = CN; xa = XA; A, B = (np.array([c[0] + s * xa, 0, GZ[0]]) for s in (-1, 1)); A[1], B[1] = (float(ms_(math.hypot(q[0], q[2]))) + .003 for q in (A, B)); K = [A, A + (.004, .030, -.0 + .2 * (c[2] - .0451 * a[2] - A[2])), c - a * .0560 - (0, .012, 0), c - a * .043, c - a * .015, c + a * .015, c + a * .043, c + a * .0560 - (0, .012, 0), B + (-.004, .030, .2 * (c[2] + .0451 * a[2] - B[2])), B]; return deu(VL._mem(deu(np.array(K), 220), 90), n)
+DT, BT = .0044, .020                                                    # ma sat: be day, be rong (met)
+yc_ = lambda x: float(ms_(abs(x))) + .0042 + DT / 2                       # chan ma nam tren nep sat giua: y cua giua be day
+def duong_ma(s, n):
+    """Duong giua be day cua ma sat ben s (-1, 1) trong mat phang (x, y): dau tron tren dau thanh go, thang xuong, be ngang ra ngoai, chan nam doc nep sat giua."""
+    P = np.array([(XM, YT + .0165), (XM, YT), (XM, .046), (XM + .0006, .033), (XM + .0050, .0255), (XM + .0140, yc_(XM + .014)), (XM + .028, yc_(XM + .028)), (XM + .055, yc_(XM + .055)), (XC, yc_(XC))]); P = spline(np.c_[P, 0 * P[:, 0]], n)[:, :2] if n > 20 else P; return P * (s, 1)
+
+
+def ma_sat(s, thap=False):
+    """Ma sat ren: dai det uon goc, hai dau vat tron."""
+    P = duong_ma(s, 9 if thap else 240); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; N = np.stack([-T[:, 1], T[:, 0]], 1); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; d = np.minimum(L, L[-1] - L); w = BT / 2 * (np.sqrt(np.clip(1 - (np.clip(BT / 2 - d, 0, BT / 2) / (BT / 2)) ** 2, .06, 1)) if not thap else np.where(d < 1e-6, .55, 1.)); v = oval(1, 1, 44, 7.) if not thap else np.array([(1, 1), (-1, 1), (-1, -1), (1, -1)], float)
+    X = np.stack([P[:, None, 0] + N[:, None, 0] * v[None, :, 0] * DT / 2, P[:, None, 1] + N[:, None, 1] * v[None, :, 0] * DT / 2, w[:, None] * v[None, :, 1]], 2); o = vo("ma%d" % s, X, nap=True)
+    if thap: return sac(o, 40)
+    P3, N3 = verts(o), normals(o); h, _ = vet_chem(P3, N3, 4, (.01, .03), .0007, 9 + s); deform(o, lambda P, N: P + N * (.00050 * bua(P, 85, 5 + s) + .00025 * fbm(P, 70, 4, seed=5 + s) + .0004 * h)[:, None]); ve_gi(o, None, np.array([(s * x, yc_(x) + DT / 2, 0) for x in XD] + [(s * XM, YT, 0)]), r=.011, seed=s + 2); mon(o); o.data.materials.append(bpy.data.materials["SatKhien"]); return o
+
+
+def thanh_go(thap=False):
+    """Thanh go tien tron kep giua hai ma sat, hai dau bit dai sat: rieng phan go va phan dai."""
+    a = XM - DT / 2; x = np.array([-a, -a + .0015, -.0520, -.0512, -.026, 0, .026, .0512, .0520, a - .0015, a]) if thap else np.linspace(-a, a, 320); g = lambda q: RT_ * (1 + .045 * np.cos(np.clip(q / .052, -1, 1) * PI / 2)) - .0006
+    if thap: r = np.where(np.abs(x) > .0516, RT_ + .0016, g(x)); t = np.linspace(0, 2 * PI, 12, False); return sac(vo("tc_l", np.stack([x[:, None].repeat(12, 1), YT + r[:, None] * np.cos(t), r[:, None] * np.sin(t)], 2), nap=False), 55)
+    t = np.linspace(0, 2 * PI, 120, False); o = vo("tc_h", np.stack([x[:, None].repeat(120, 1), YT + g(x)[:, None] * np.cos(t), g(x)[:, None] * np.sin(t)], 2), nap=False); P, N = verts(o), normals(o); q = P + (2.3, .7, .4); deform(o, lambda P, N: P + N * (.00030 * fbm(q * (.06, 1, 1), 260, 4, .6, seed=3) + .00035 * fbm(q * (.1, 1, 1), 60, 3, seed=8) - .00045 * ridged(q * (.05, 1, 1), 110, 3, seed=6))[:, None]); mon(o, nho=1.6, to=5.); o.data.materials.append(VL.go("GoTayCam", van=(1, 15, 15), sang=1.9, ban=.15)); r = [o]
+    for s in (-1, 1): u = np.array([(.0514, -.002), (.0516, .0012), (.0524, .0018), (.0560, .0019), (.0600, .0018), (a, .0014)]); u = spline(np.c_[u, 0 * u[:, 0]], 40)[:, :2]; b = vo("dai%d" % s, np.stack([s * u[:, :1].repeat(120, 1), YT + (RT_ + u[:, 1])[:, None] * np.cos(t), (RT_ + u[:, 1])[:, None] * np.sin(t)], 2), nap=False); deform(b, lambda P, N: P + N * (.00022 * bua(P, 110, 4 + s))[:, None]); ve_gi(b, None, np.array([(s * XM, YT - .012, 0)]), r=.008, seed=7 + s); mon(b); b.data.materials.append(bpy.data.materials["SatKhien"]); r.append(b)
+    return r
 
 
 def dung_khien():
-    vg = van_go(); day = VL.day_thung("ThungVanh", ban=.35, tam=("#241E18", "#564A39", "#857760")); day2 = VL.day_thung("ThungQuai", ban=.30, tam=("#1C1712", "#4A3E2E", "#756649")); yv = (float(mt_(RD)) + float(ms_(RD))) / 2; t = np.linspace(0, 2 * PI, 241); vanh = np.stack([RD * np.sin(t), 0 * t + yv, -RD * np.cos(t)], 1); rh = soi_ben("vanh_h", vanh, RT, soi=3, buoc=.040, mat=day, kin=True, up=(0, 1, 0)); bu = []
+    vg = van_go(); day = VL.day_thung("ThungVanh", ban=.35, tam=("#241E18", "#564A39", "#857760")); day2 = VL.day_thung("ThungBuoc", ban=.30, tam=("#1C1712", "#4A3E2E", "#756649")); yv = (float(mt_(RD)) + float(ms_(RD))) / 2; t = np.linspace(0, 2 * PI, 241); vanh = np.stack([RD * np.sin(t), 0 * t + yv, -RD * np.cos(t)], 1); rh = soi_ben("vanh_h", vanh, RT, soi=3, buoc=.040, mat=day, kin=True, up=(0, 1, 0)); bu = []
     for i in range(30):          # day nho buoc vanh vao mep van: qua lo khoan o r = .213
         g = 2 * PI * (i + .5) / 30 + .02 * math.sin(i * 7.); rl = RD - .0245
         for e in (-.0021, .0021): p = np.array([(rl + .001, mt_(rl) + .005), (rl, mt_(rl) - .0002), (rl + .007, mt_(rl) - .0011), (RD - .006, yv - RT - .0004), (RD + .002, yv - RT - .0012), (RD + RT + .0008, yv), (RD + .002, yv + RT + .0012), (RD - .006, yv + RT + .0006), (rl + .007, ms_(rl) + .0011), (rl, ms_(rl) + .0002), (rl + .001, ms_(rl) - .005)]); p = spline(p, 46); g2 = g + e / p[:, 0] + .006 * np.linspace(-1, 1, 46); o = tube("b", np.stack([p[:, 0] * np.sin(g2), p[:, 1], -p[:, 0] * np.cos(g2)], 1), .00165, 8); bom_uv(o); mon(o, nho=1.3, to=3.); o.data.materials.append(day2); bu.append(o)
     bu = join(bu, "buoc_h"); nep = [nep_sat(z, seed=i) for i, z in enumerate(GZ)]; ds = bpy.data.materials["SatKhien"]
-    Cs = [(x, float(ms_(math.hypot(x, z))) + .0040, z) for z in GZ for x in dinh_x(z)]; ks = [x for x in range(len(Cs)) if not (Cs[x][2] == GZ[0] and min(abs(Cs[x][0] - CN[0] - s * XA) for s in (1, -1)) < .030)]; Cs = np.array(Cs)[ks]; Cf = np.array([(x, float(mt_(math.hypot(x, z))) + .0002, z) for x, z in dinh_truoc()[:-2]] + [(x, float(mt_(math.hypot(x, z))), z) for x, z in dinh_truoc()[-2:]]); nf = np.array([-phap_sau(x, z) for x, _, z in Cf]); dt = dinh_tan("dt_h", Cf, nf, .0058, .55, ds); dsau = dinh_tan("ds_h", Cs, np.array([phap_sau(x, z) for x, _, z in Cs]), .0044, .45, ds)
+    Cs = [(x, float(ms_(math.hypot(x, z))) + .0040, z) for z in GZ for x in dinh_x(z)]; ks = [x for x in range(len(Cs)) if Cs[x][2] != GZ[1] or abs(Cs[x][0]) > XC + .02]; Cs = np.array(Cs)[ks]; Cf = np.array([(x, float(mt_(math.hypot(x, z))) + .0002, z) for x, z in dinh_truoc()]); nf = np.array([-phap_sau(x, z) for x, _, z in Cf]); dt = dinh_tan("dt_h", Cf, nf, .0058, .55, ds); dsau = dinh_tan("ds_h", Cs, np.array([phap_sau(x, z) for x, _, z in Cs]), .0044, .45, ds)
     # ban thap: hai mat dia + vanh
     def dia(y, sau):
         n = 60; R = np.array([.0, .085, .165, RD - .001]); g = np.linspace(0, 2 * PI, n + 1); X = np.stack([np.stack([r * np.sin(g), np.full(n + 1, float(y(r))), -r * np.cos(g)], 1) for r in R]); U = np.stack([X[..., 0], X[..., 2]], 2); X, U = (X, U) if not sau else (X[:, ::-1], U[:, ::-1] * (-1, 1)); return X, U
@@ -462,18 +476,9 @@ def dung_khien():
     N = np.cross(X[:-1, 1:] - X[:-1, :-1], X[1:, :-1] - X[:-1, :-1]); c0 = np.stack([RD * np.sin(g), 0 * g + yv, -RD * np.cos(g)], 1)[:-1, None]; X = X if (N * (X[:-1, :-1] - c0)).sum() > 0 else X[:, ::-1]
     for i in range(cung): Y = X[i * n // cung:(i + 1) * n // cung + 1]; M.append((Y, dai_uv(Y) + (0, i * .07)))
     vl = han("vanh_l", M, goc=None); nhom("khien", [da_, db, vl] + [nep_sat(z, True) for z in GZ], vg + [rh, bu, dt, dsau] + nep, .80)
-    # quai: thung ben + da quan quanh long ban tay, hai vong dem sat
-    C = duong_quai(); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; i0 = np.linalg.norm(C - CN, axis=1).argmin(); u0, u1 = (L[i0] - .050) / L[-1], (L[i0] + .050) / L[-1]; rq = lambda u: np.interp(u, [0, .05, .22, .78, .95, 1], [.0083, .0083, RQ, RQ, .0083, .0083]); qh = soi_ben("quai_h", C, rq(np.linspace(0, 1, 200)), soi=3, mat=day2); dh = quan_da("quaida_h", C, RQ + .0002, .0115, .0018, u0, u1, "dai", VL.da("DaQuaiKhien", ("#1C1410", "#45332A", "#6B5444"), mon_=.55, ban=.3)); cd = [quan_da("quaichi_h", C, RQ + .0018, .0020, .0014, a, a + .0085 / L[-1], "day", day2) for a in (u0 - .001, u1 - .0085 / L[-1] + .001)]
-    u = np.unique(np.r_[np.linspace(0, u0, 7), np.linspace(u0, u1, 6), np.linspace(u1, 1, 7)]); s = np.array([np.interp(u * L[-1], L, C[:, i]) for i in range(3)]).T; Tt, Nn, Bb = frames(C); lay_ = lambda A: np.stack([np.interp(u * L[-1], L, A[:, i]) for i in range(3)], 1); N1, B1_ = lay_(Nn), lay_(Bb); r = np.where((u > u0 - 1e-6) & (u < u1 + 1e-6), RQ + .0023, rq(u)); a = np.linspace(0, 2 * PI, 9, False); ql = vo("quai_l", s[:, None] + (N1[:, None] * np.cos(a)[None, :, None] + B1_[:, None] * np.sin(a)[None, :, None]) * r[:, None, None], nap=False); nhom("khien", [ql], [qh, dh] + cd, 1.05)
-    Lw, Hw = [], []
-    for q in (C[0], C[-1]):
-        nn = phap_sau(q[0], q[2]); o0 = np.array([q[0], float(ms_(math.hypot(q[0], q[2]))) + .0042, q[2]]); ex = don(np.cross(nn, (0, 0, 1))); ez = np.cross(nn, ex)
-        for L_, nn_, pf in ((Lw, 10, [(.0155, -.0006), (.0145, .0016), (.0085, .0026)]), (Hw, 90, [(.0155, -.0010), (.0156, .0006), (.0150, .0014), (.0140, .0018), (.0115, .0022), (.0105, .0030), (.0095, .0034), (.0086, .0030), (.0082, .0010), (.0080, -.001)])):
-            g = np.linspace(0, 2 * PI, nn_, False); X = np.stack([o0 + (ex * np.cos(g)[:, None] + ez * np.sin(g)[:, None]) * r_ + nn * h_ for r_, h_ in pf]); X = X if len(pf) < 5 else D3k(X, 40); w = vo("dem", X, nap=False)
-            if (normals(w) @ nn).sum() < 0: w.data.flip_normals()
-            if nn_ > 20: deform(w, lambda P, N: P + N * (.0003 * fbm(P, 100, 4))[:, None]); ve_gi(w, None, o0[None], r=.02); mon(w); w.data.materials.append(ds)
-            L_.append(w)
-    nhom("khien", Lw, Hw, 1.)
+    # tay cam o dung giua khien: thanh go tron, hai ma sat, dinh tan xuyen qua van
+    tan = np.array([(h * x, yc_(x) + DT / 2, 0) for h in (-1, 1) for x in XD] + [(h * (XM + DT / 2), YT, 0) for h in (-1, 1)]); pt = np.array([phap_sau(x, 0) for x, _, _ in tan[:-2]] + [(-1, 0, 0), (1, 0, 0)])
+    nhom("khien", [thanh_go(True)], thanh_go(), 1.15); nhom("khien", [ma_sat(h, True) for h in (-1, 1)], [ma_sat(h) for h in (-1, 1)] + [dinh_tan("dm_h", tan, pt, .0052, .5, ds)], 1.)
 
 
 # ================================================================== nuong chung mot bo anh, tach ba mon, dat vao the goc
@@ -571,7 +576,7 @@ def nuong_rieng(mon_, size, cage=.0040):
 def goc_nhin(k, c, d): M, o = KH[k]; return dict(center=tuple(o + M @ np.array(c, float)), dir=tuple(M @ np.array(d, float)), theo=XUONG[k])
 def chup(ds, px=1000, dau=""):
     K = lambda w, k, c, d, **q: dict(width=w, **goc_nhin(k, c, d), **q); A = dict(kiem=K(1.20, "kiem", (0, 0, .40), (0, 1, 0)), kiem2=K(1.20, "kiem", (0, 0, .40), (.3, -1, .1)), can=K(.27, "kiem", (0, 0, -.05), (.15, 1, .05)), can2=K(.27, "kiem", (0, 0, -.05), (1, .5, -.1)), tsuba=K(.13, "kiem", (0, 0, .07), (.25, .35, 1)), tsuba2=K(.13, "kiem", (0, 0, .06), (.3, .6, -1)), mui=K(.13, "kiem", (float(cong_luoi(ZL - .041)), 0, ZL - .041), (.1, 1, .1)), luoi=K(.16, "kiem", (float(cong_luoi(.45)), 0, .45), (.1, 1, .05)), goc_luoi=K(.15, "kiem", (0, 0, .12), (.1, 1, .2)), kas=K(.07, "kiem", (0, 0, -.155), (.5, .6, -.9)),
-             vo=K(1.08, "vo", (.01, 0, .48), (0, 1, 0)), vo2=K(1.08, "vo", (.01, 0, .48), (.5, -1, .1)), mieng=K(.20, "vo", (.005, 0, .07), (.4, 1, -.6)), sageo=K(.24, "vo", (.015, 0, .15), (-.2, 1, 0)), kojiri=K(.20, "vo", (.005, 0, LV - .065), (.3, 1, .35)), da=K(.24, "vo", (.02, 0, .29), (.2, 1, .1)), khien=K(.56, "khien", (0, 0, 0), (0, -1, 0)), khien2=K(.26, "khien", (-.10, 0, .11), (-.35, -1, .25)), khien3=K(.60, "khien", (0, 0, 0), (-.8, -1, .2)), lung=K(.56, "khien", (0, 0, 0), (0, 1, 0)), lung2=K(.50, "khien", (0, .04, .04), (.8, 1, .6)), quai=K(.28, "khien", (.02, .06, .116), (.5, 1, .9)))
+             vo=K(1.08, "vo", (.01, 0, .48), (0, 1, 0)), vo2=K(1.08, "vo", (.01, 0, .48), (.5, -1, .1)), mieng=K(.20, "vo", (.005, 0, .07), (.4, 1, -.6)), sageo=K(.24, "vo", (.015, 0, .15), (-.2, 1, 0)), kojiri=K(.20, "vo", (.005, 0, LV - .065), (.3, 1, .35)), da=K(.24, "vo", (.02, 0, .29), (.2, 1, .1)), khien=K(.56, "khien", (0, 0, 0), (0, -1, 0)), khien2=K(.26, "khien", (-.10, 0, .11), (-.35, -1, .25)), khien3=K(.60, "khien", (0, 0, 0), (-.8, -1, .2)), lung=K(.56, "khien", (0, 0, 0), (0, 1, 0)), lung2=K(.50, "khien", (0, .04, .04), (.8, 1, .6)), quai=K(.34, "khien", (0, .04, 0), (.5, 1, .9)), quai2=K(.34, "khien", (0, .04, 0), (.15, .35, 1)))
     for t in ds:
         if t in A: a = dict(A[t]); shoot("vu_khi_" + dau + t, px=px, only=[o for o in bpy.data.objects if o.name.split(".")[0] == TEN[MO[a["theo"]]] or o.get("cao") == MO[a["theo"]]], compare=False, **a)
         else:          # '<the>.<goc>': goc nhin toan than hoac can canh tay

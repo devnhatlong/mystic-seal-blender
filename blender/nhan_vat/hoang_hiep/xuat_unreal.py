@@ -45,16 +45,16 @@ def nguoi():
     N = [o for t, o in O.items() if t not in VU_KHI and t != "HH_mu_trum"]; L.NHIP.setdefault("DungTho", 180); s.frame_set(0); L.xuat(rig, N, os.path.join(RA, "hoang_hiep.fbx")); print("TONG", len(N), "vat", sum(tris(o) for o in N), "tam giac")
 
 
-def nhay_chem_khong():
+def nhay_chem_khong(ten="NhayChem"):
     """NhayChem danh cho luc DANG o tren khong: bo phan bay cua hong, vi trong game do cao do khoi va cham lo. Dung tu khung 20, cham dat o khung 36."""
     import don_danh as DD, runpy
-    q = DD.don_da_tinh("NhayChem"); e = runpy.run_path(os.path.join(HERE, "don", "nhay_chem_tk.py")); h = lambda f: max(0., e["DINH"] - e["G"] / 2 * (f - e["FD"]) ** 2 - (e["Z0"] + (e["ZD"] - e["Z0"]) * (f - e["F0"]) / (e["F1"] - e["F0"]))) if e["F0"] < f < e["F1"] else 0.
+    q = DD.don_da_tinh(ten); e = runpy.run_path(os.path.join(HERE, "don", "nhay_chem_tk.py")); h = lambda f: max(0., e["DINH"] - e["G"] / 2 * (f - e["FD"]) ** 2 - (e["Z0"] + (e["ZD"] - e["Z0"]) * (f - e["F0"]) / (e["F1"] - e["F0"]))) if e["F0"] < f < e["F1"] else 0.
     return dict(q, G=[{b: (R, p - V(0, 0, h(f))) for b, (R, p, *_) in G.items()} for f, G in enumerate(q["G"])])
 
 
 def dong(ten):
     import don_danh as DD
-    ten = ten or [*C.DUNG, *DD.DON, "NhayChemKhong"]; goc = DD.don_da_tinh; K = nhay_chem_khong() if "NhayChemKhong" in ten else None; DD.don_da_tinh = lambda t: K if t == "NhayChemKhong" else goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac()
+    ten = ten or [*C.DUNG, *DD.DON, "NhayChemKhong", "TN_NhayChemKhong"]; goc = DD.don_da_tinh; K = {t: nhay_chem_khong(t[:-5]) for t in ("NhayChemKhong", "TN_NhayChemKhong") if t in ten}; DD.don_da_tinh = lambda t: K.get(t) or goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac()
 
 
 def luoi_bac():

@@ -21,6 +21,9 @@ Cac khoa tuy chon (dong tac di chuyen, khien, lan, nga):
   goi_l, goi_r     : [(khung, (x, y, z))] huong dau goi, truc the gioi (truc hong khi theo_hong = 1).
   tua_san   : [(khung, 0..1)] 1 = may tu dat do cao hong sao cho phan thap nhat cua than (dau, vai, lung, hong, goi, ban chan) vua cham san (lan, nga, nam); dung kem theo_hong va dat = True.
   cuon      : [(khung, do)] goc ngua cang tay trai om quai khien (khong khai = cua the goc).
+  khien_giua: True = khien tron co tay cam o giua (khung.QUAI): tam khien nam ngay truoc nam tay trai, xoay theo ban tay. Ba the goc tn_* luon nhu vay.
+  chi_kiem  : [(khung, (lech, ngua, muc))] huong mui kiem so voi huong nguoi di (do): lech + ra ngoai / - vao trong, ngua + len / - chuc xuong; muc 0..1 = keo kiem ve huong do bao nhieu. Tinh sau cung, de len `luoi`.
+  hoa_dau   : (ten dong tac, khung, n, kieu, {chan: (tu, toi)}) = n khung dau chuyen dan tu tu the cua dong tac kia sang dong tac nay. kieu: "" = ca nguoi, hai chan buoc lan luot trong khoang khung ghi o cuoi (bo trong: moi chan nua doan); "than" = goc than va tay, hong va chan giu nguyen (chan dang cham dat); "tay" = chi hai tay. Dung cung bat_dau khi khung 0 khong trung tu the truoc do.
   khien_tay : [(khung, 0..1)] 1 = khien gan cung cang tay nhu that (dung khi tay khien di chuyen nhieu), 0 = khien giu huong theo nguc + `khien`.
   cao       : [(khung, met)] do cao ca nguoi bay len (nhay, roi). Chi dung de vai bay dung va de xem thu; KHONG ghi vao dong tac, vi trong Unreal nhan vat tu bay len theo luc nhay. roi = so met roi trong mot vong lap.
   the       : the goc cua dong tac, ten trong THE: "chien" (mac dinh), "tn_dung", "tn_thu", "tn_ngoi", hoac tay khong "khong", "khong_tn", "khong_ngoi". Bo dong tac TN_* sinh tu bo_tn.py.
@@ -133,7 +136,7 @@ def _tu_q(q): return np.array(Quaternion(don(q)).to_matrix())
 
 def khoa_ban_tay(Q, D):
     """Huong ban tay phai (theo truc nguc) tai cac khoa `luoi`, roi noi suy lien tuc: co tay lat mem qua nhieu khung thay vi lat dot ngot luc luoi thang hang cang tay."""
-    K = []; truoc = None; e = .25
+    D = {k: v for k, v in D.items() if k not in ("chi_kiem", "hoa_dau")}; K = []; truoc = None; e = .25
     for f, _ in D["luoi"]:
         G3 = [the_o(Q, D, min(D["n"], max(0, f + d)))[1] for d in (-e, 0, e)]; R = G3[1]["hand_r"][0] @ xoay(KIEM["huong"], canh_theo(D, G3, f)); q = _ra_q(G3[1]["spine_05"][0].T @ R)
         if truoc is not None and q @ truoc < 0: q = -q
@@ -174,8 +177,46 @@ def tay_khong(Q, D, f, T, A):
     return T, giai(T)
 
 
+def _hoa(D, T, G, f):
+    """Dong tac khai `hoa_dau`: may khung dau pha dan tu tu the cua dong tac truoc. Tay, kiem tinh theo truc nguc; khien theo truc the gioi; hai chan buoc lan luot, khong nhac cung luc. Vat ao, ao choang (skirt_*, cape_*) do phan mo phong lo, khong pha."""
+    ten, f0, n, kieu, buoc = (*D["hoa_dau"], "", None)[:5] if len(D["hoa_dau"]) < 5 else D["hoa_dau"]; buoc = {} if kieu else buoc or {"l": (0, n / 2), "r": (n / 2, n)}
+    if f >= max([n, *(b for _, b in buoc.values())]): return T, G
+    w = muot(f / n); E = DON[ten]; T0, G0 = the_o(goc_the(E.get("the", "chien")), E, f0); T = dict(T); a, b = G0["spine_05"][0], G["spine_05"][0]; L_ = lambda x, y, w=w: np.asarray(x, float) * (1 - w) + np.asarray(y, float) * w; H = lambda x, y, w=w: don(L_(don(x), don(y), w))
+    if kieu != "tay":
+        X0, X1 = T0["xoay"], T["xoay"]; I = np.eye(3); T["hong"] = T["hong"] if kieu == "than" else L_(T0["hong"], T["hong"]); T["xoay"] = {k: X1[k] if k[:5] in ("cape_", "skirt") else _lan_quay(X0.get(k, I), X1.get(k, I), w) for k in {**X0, **X1} if k in X1 or k[:5] not in ("cape_", "skirt")}
+    if buoc:
+        C, B, K = dict(T["co_chan"]), dict(T["ban_chan"]), dict(T["goi"])
+        for s, (c, d) in buoc.items():
+            u = min(1., max(0., (f - c) / (d - c))); v = muot(u); p, q = np.asarray(T0["co_chan"][s], float), np.asarray(C[s], float); nh = min(.045, float(np.linalg.norm((q - p)[:2])) * .3) * math.sin(math.pi * u)
+            C[s] = L_(p, q, v) + V(0, 0, max(0., nh - max(0., q[2] - p[2]) * v * .3)); B[s] = _lan_quay(T0["ban_chan"][s], B[s], v); K[s] = H(T0["goi"][s], K[s], v)
+        T["co_chan"], T["ban_chan"], T["goi"] = C, B, K
+    g = giai({k: v for k, v in T.items() if k not in ("co_tay", "luoi", "khien", "khien_u", "cuon", "canh", "ban", "ngon", "nam", "ban_tay_r", "tay")}); R = g["spine_05"][0]
+    T["co_tay"] = {s: g["upperarm_" + s][1] + R @ L_(a.T @ (G0["hand_" + s][1] - G0["upperarm_" + s][1]), b.T @ (G["hand_" + s][1] - G["upperarm_" + s][1])) for s in "lr"}
+    T["khuyu"] = {s: R @ H(a.T @ don(T0["khuyu"][s]), b.T @ don(T["khuyu"][s])) for s in "lr"}; T["ban_tay_r"] = R @ _lan_quay(a.T @ G0["hand_r"][0], b.T @ G["hand_r"][0], w); T.pop("tay", None)
+    T["khien"], T["khien_u"] = H(T0["khien"], T["khien"]), H(T0["khien_u"], T["khien_u"]); T["cuon"] = float(L_(T0["cuon"], T["cuon"])); T["cuon_r"] = float(L_(T0.get("cuon_r", 0.), T.get("cuon_r", 0.))); return T, giai(T)
+
+
+def _chia_van(Q, T):
+    """Sau khi doi huong ban tay phai: cang tay van theo mot nua, khong don het vao co tay."""
+    r0 = Q["xoan0"] if "xoan0" in Q else None; van = lambda G, x: (xoan_tay(G)[0] - x + 180) % 360 - 180; T = {k: v for k, v in T.items() if k != "cuon_r"}; G = giai(T)
+    if r0 is None: r0 = xoan_tay(giai({k: v for k, v in T.items() if k != "ban_tay_r"}))[0]          # dong tac cam = True: cang tay da van theo ban tay cu, chi chia phan moi them
+    T["cuon_r"] = float(np.clip(.5 * van(G, r0), -45, 45)); return T, giai(T)
+
+
 def the_o(Q, D, f, them_xoan=0.):
+    T, G = _the_o(Q, D, f, them_xoan)
+    if "hoa_dau" in D: T, G = _hoa(D, T, G, f)
+    if "chi_kiem" in D:
+        y, p, w = (float(x) for x in cong(D["chi_kiem"], f))
+        if w > 1e-4:
+            y, p = math.radians(y), math.radians(p); d, e = G["hand_r"][0] @ KIEM["huong"], V(-math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p)); k = cheo(d, e); l = np.linalg.norm(k)
+            if l > 1e-6: T["ban_tay_r"] = xoay(k, math.degrees(math.atan2(l, d @ e)) * w) @ G["hand_r"][0]; T, G = _chia_van(Q, T)
+    return T, G
+
+
+def _the_o(Q, D, f, them_xoan=0.):
     T = {**Q["T"]}; T["hong"] = np.asarray(T["hong"], float) + (cong(D["hong"], f) if "hong" in D else 0); X = dict(T["xoay"]); T["xoay"] = X
+    if D.get("khien_giua"): T["khien_giua"] = True
     for b in THAN:
         if b in D: X[b] = X.get(b, np.eye(3)) @ goc3(*cong(D[b], f))
     T["co_chan"], T["ban_chan"], T["goi"] = {}, {}, {}
@@ -201,7 +242,12 @@ def the_o(Q, D, f, them_xoan=0.):
     if "_ban_tay" in D: q = cong(D["_ban_tay"], f); T["ban_tay_r"] = R5 @ _tu_q(q) @ xoay(KIEM["huong"], them_xoan)
     elif "xoan" in D: T["tay"] = dict(r=xoay(KIEM["huong"], float(cong(D["xoan"], f)[0])))
     if "khien_tay" in D and (w := float(cong(D["khien_tay"], f)[0])) > 0:          # khien buoc cung vao cang tay nhu o the chien dau
-        H = khung3(KHIEN["u"], KHIEN["n"]); S = _lan_quay(khung3(T["khien_u"], T["khien"]) @ H.T, giai(T)["lowerarm_l"][0] @ Q["khien_ct"], w) @ H; T["khien_u"], T["khien"] = S[:, 0], S[:, 1]
+        ct = Q["khien_ct"]
+        if D.get("khien_giua"):          # khien tay cam o giua: cang tay lat khac the goc cu, do lai cho khien gan vao cang tay
+            k = round(float(np.ravel(cong(D["cuon"], f))[0]), 2) if "cuon" in D else None; C_ = Q.setdefault("_ct_giua", {})
+            if k not in C_: C_[k] = giai({**Q["T"], "khien_giua": True, **({} if k is None else {"cuon": k})})["lowerarm_l"][0].T @ khung3(Q["T"]["khien"], Q["T"]["khien_u"]) @ khung3(KHIEN["n"], KHIEN["u"]).T
+            H = khung3(KHIEN["n"], KHIEN["u"]); S = _lan_quay(khung3(T["khien"], T["khien_u"]) @ H.T, giai(T)["lowerarm_l"][0] @ C_[k], w) @ H; T["khien"], T["khien_u"] = S[:, 0], S[:, 1]; G = giai(T); T["cuon_r"] = float(np.clip(.5 * ((xoan_tay(G)[0] - Q["xoan0"] + 180) % 360 - 180), -45, 45)); return T, giai(T)          # giu dung huong mat khien (khong phai huong mui khien), de khi khien_tay ve 0 khong nhay
+        H = khung3(KHIEN["u"], KHIEN["n"]); S = _lan_quay(khung3(T["khien_u"], T["khien"]) @ H.T, giai(T)["lowerarm_l"][0] @ ct, w) @ H; T["khien_u"], T["khien"] = S[:, 0], S[:, 1]
     G = giai(T); T["cuon_r"] = float(np.clip(.5 * ((xoan_tay(G)[0] - Q["xoan0"] + 180) % 360 - 180), -45, 45)); return T, giai(T)
 
 

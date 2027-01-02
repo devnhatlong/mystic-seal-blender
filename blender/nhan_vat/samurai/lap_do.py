@@ -72,7 +72,7 @@ def m4(R, t): M = np.eye(4); M[:3, :3] = R; M[:3, 3] = t; return M
 
 def cho_deo(rig, W, D, lung=dict(cho=(.0, 1.22), nghieng=0., nga=.10, ho=.006, lun=6, xuong="spine_04")):
     """Cat vu khi: katana nam trong vo, khien ap sau lung -> fbx/cho_deo.json (cm, truc Unreal), tinh tu xuong mang no (scabbard, lung["xuong"]: spine_04 di theo lung giap, spine_05 gap hon nen khien bi ho khi ngoi).
-    Ap bang mat go; quai thung o giua khien lun vao sau mat khien, khong ai thay. lun = phan tram dien tich duoc lun (no day sau lung)."""
+    Ap bang mat go; tay cam o giua khien lun vao giap lung, khong ai thay. lun = phan tram dien tich duoc lun (no day sau lung)."""
     B = {b: np.array(rig.data.bones[b].matrix_local) for b in ("sword_r", "shield_l", "scabbard", lung["xuong"])}; SY = SAM["saya"]
     f = SY["dai"] * 4 * KATANA["cong"] / KATANA["luoi"] ** 2 - .0125; e = don(V(0, 0, 1) - SY["huong"] * SY["huong"][2])          # vo cong deu quanh truc cua no con luoi cong dan ve phia song: nghieng kiem f radian thi hai duong cong trung nhau
     R = he3(SY["huong"] * math.cos(f) + e * math.sin(f), e) @ he3(KIEM["huong"], KATANA["canh"]).T; K = m4(R, SY["mieng"] - R @ (KIEM["tam"] + KIEM["huong"] * (KATANA["tsuba"] + .004)))          # song song vo, luoi ben ngua len troi, tsuba cham mieng vo
@@ -88,13 +88,13 @@ def cho_deo(rig, W, D, lung=dict(cho=(.0, 1.22), nghieng=0., nga=.10, ho=.006, l
 
 
 # ------------------------------------------------------------------ file Blender de xem
-CANH_KIEM = [("dung tho", ["TN_DungTho"]), ("di bo", ["TN_Di"] * 4), ("chay", ["Chay"] * 4), ("gio khien, do, ha khien", ["TN_GioKhien", "TN_DoKhien", "TN_HaKhien"]), ("di trong the thu", ["TN_DiToi", "TN_DiToi"]), ("lui trong the thu", ["TN_DiLui", "TN_DiLui"]), ("ngoi xuong, ngoi, dung day", ["TN_NgoiXuong", "TN_Ngoi", "TN_DungDay"]), ("di rinh", ["TN_NgoiDi"] * 4), ("nhay", ["TN_NhayLen", "TN_TiepDat"]), ("chem nhe", ["DanhNhe1"]), ("trong kich", ["DanhManh"]), ("lan ne", ["LanNe"])]
+CANH_KIEM = [("dung tho", ["TN_DungTho"]), ("di bo", ["TN_Di"] * 4), ("chay", ["TN_Chay"] * 4), ("gio khien, do, ha khien", ["TN_GioKhien", "TN_DoKhien", "TN_HaKhien"]), ("di trong the thu", ["TN_DiToi", "TN_DiToi"]), ("lui trong the thu", ["TN_DiLui", "TN_DiLui"]), ("ngoi xuong, ngoi, dung day", ["TN_NgoiXuong", "TN_Ngoi", "TN_DungDay"]), ("di rinh", ["TN_NgoiDi"] * 4), ("nhay", ["TN_NhayLen", "TN_TiepDat"]), ("chem nhe", ["TN_DanhNhe1"]), ("trong kich", ["TN_DanhManh"]), ("lan ne", ["TN_LanNe"])]
 CANH_KHONG = [("dung tho", ["TN_TayKhong_DungTho"]), ("di bo", ["TN_TayKhong_Di"] * 4), ("chay", ["TN_TayKhong_Chay"] * 4), ("ngoi xuong, ngoi, dung day", ["TN_TayKhong_NgoiXuong", "TN_TayKhong_Ngoi", "TN_TayKhong_DungDay"]), ("di rinh", ["TN_TayKhong_NgoiDi"] * 4), ("dam", ["TayKhong_Dam1"])]
 
 
 def luu_xem(p, rig, objs, canh, an):
     import lap_rap as L, don_danh as DD
-    s = bpy.context.scene; K = []; L.TAI_CHO |= {"TN_Di", "TN_TayKhong_Di", "TN_TayKhong_Chay", "TN_NgoiDi", "TN_TayKhong_NgoiDi", "TN_DiToi", "TN_DiLui"}
+    s = bpy.context.scene; K = []; L.TAI_CHO |= {"TN_Di", "TN_Chay", "TN_TayKhong_Di", "TN_TayKhong_Chay", "TN_NgoiDi", "TN_TayKhong_NgoiDi", "TN_DiToi", "TN_DiLui"}
     for t in dict.fromkeys(x for _, M in canh for x in M): q = DD.don_da_tinh(t); L.dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], an)
     for t, M in canh: s.timeline_markers.new(t, frame=len(K)); print("CANH %-28s khung %4d" % (t, len(K))); K += L.noi_canh(DD, M)
     L.dong_tac(rig, "TrinhDien", K, an=an); s.render.fps = L.FPS; s.frame_start, s.frame_end = 0, len(K) - 1; rig["co_dong_tac"] = 1; rig.animation_data_create(); L.chon(rig, "TrinhDien"); s.frame_set(0); rig.hide_set(True); _light(); bpy.ops.wm.save_as_mainfile(filepath=p, compress=True); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile(compress=True); print("LUU", p, os.path.getsize(p) // 1024, "KB,", sum(tris(o) for o in objs), "tam giac")
