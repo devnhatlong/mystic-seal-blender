@@ -368,7 +368,7 @@ Một người đàn ông chưa mặc đồ, chỉ có quần lót. **Mọi nhâ
 
 | Trong thư mục đó | Nội dung |
 | --- | --- |
-| `nguoi_mac_dinh.blend` | Người hoàn chỉnh, nhấn `Space` để xem động tác tay không |
+| `nguoi_mac_dinh.blend` | Người hoàn chỉnh, nhấn `Space` để xem động tác tay không, rồi tới bộ động tác cầm giáo |
 | `than.py` | Da, mắt, lông mày, quần lót. Da chia 8 vùng vật liệu `MB_da_...`, đồ che vùng nào thì ẩn vùng đó |
 | `toc.py` | Tóc buộc sau gáy, là một món rời nên đổi kiểu khác được |
 | `nan_than.py`, `mau_than.npz` | Dáng người và khuôn mặt: sửa các số trong `DANG`, `DANG_MAT` |
@@ -468,9 +468,68 @@ python chay.py xuat_unreal.py --dong TN_TayKhong_Dam1
 
 Năm đòn trong chuỗi nối tiếp nhau, nên sửa `Dam1` thì tính lại và xuất cả `Dam2`. Không ghi tên nào thì lệnh đầu tính lại hết 13 động tác.
 
+### Cầm giáo dài
+
+Tên đầy đủ là `TN_Giao_` cộng tên trong bảng. Hai tay cùng nắm cán khi đánh và đỡ. Đứng chơi, đi, chạy, ngồi, nhảy thì tay phải cầm một mình, mũi giáo chỉ ra trước. Xem trong `nguoi_mac_dinh.blend`, sau phần tay không.
+
+| Đòn | Là gì | Số khung | Chạm mục tiêu | Lăn hoặc nối đòn từ | Di chuyển |
+| --- | --- | --- | --- | --- | --- |
+| `Don1` | Đâm thẳng ngang bụng | 34 | 11 | 15 (nối `Don2`) | tới 0,42 m |
+| `Don2` | Đâm cao ngang mặt | 36 | 11 | 16 (nối `Don3`) | tới 0,34 m |
+| `Don3` | Quét ngang | 44 | 13 | 20 (nối `Don4`) | tới 0,28 m |
+| `Don4` | Bổ từ trên xuống, kết chuỗi | 58 | 22 | 30 | tới 0,55 m |
+| `DonManh` | Đâm mạnh, bước dài, dồn cả người | 62 | 24 | 36 | tới 0,86 m |
+| `DonTuLuc` | Đâm tụ lực: giữ ở khung 19 đến 46, rồi lao người đâm | 104 | 60 | 76 | tới 1,55 m |
+| `DonChay` | Lao tới đâm khi đang chạy nhanh | 46 | 15 | 28 | tới 2,72 m |
+| `DonLan` | Đâm chếch lên ngay sau khi lăn | 42 | 12 | 18 đến 20 | tới 0,55 m |
+| `DonNhay` | Nhảy lên, cắm giáo xuống | 68 | 39 |  | tới 1,45 m |
+| `DonNhayKhong` | Như trên, bỏ phần bay lên vì độ cao do game quyết định. Game dùng bản này | 68 | 39 |  | tới 1,45 m |
+| `Gat` | Gạt vũ khí của đối thủ | 32 | 8 | 20 | tại chỗ |
+| `Huc` | Thúc chuôi giáo | 42 | 12 | 23 | tới 0,40 m |
+
+Còn lại là các động tác thường: `ChienDau` (thế thủ), `DungTho` (đứng chống giáo), `VeDungTho`, `Di`, `Chay`, `ChayNhanh`, `LenBac`, `XuongBac`, `ChayLenBac`, `ChayXuongBac`, `Ngoi`, `NgoiXuong`, `NgoiDi`, `DungDay`, `NhayLen`, `TrenKhong`, `TiepDat`, `TiepDatManh`, `LanNe`, `NhayLui`, `Do` (giơ cán đỡ), `GioDo`, `HaDo`, `DiToi`, `DiLui`, `DiTrai`, `DiPhai`.
+
+Muốn chỉnh thì sửa `bo_giao.py` trong `hoang_hiep`. Trong đó ghi đường đi của **cây giáo**, máy tự tìm cách đặt hai bàn tay lên cán sao cho cổ tay và khuỷu không bị bẻ quá:
+
+| Muốn đổi | Sửa ở đâu |
+| --- | --- |
+| Thế thủ, chỗ hai tay nắm | `THU`, `CAM` |
+| Đứng chống giáo | `DUNG` |
+| Tay mang giáo khi đi, chạy, ngồi | `BUONG`, `THAP` |
+| Thế đỡ | `CHE` |
+| Điểm cuối của các cú đâm | `DAM` |
+| Ngón tay ôm cán | `khung.py`: `NAM_GIAO` |
+| Một động tác | Hàm cùng tên (`don1`, `don_manh`, ...) |
+
+Sửa xong thì chạy hai lệnh này, rồi nhập vào Unreal như các động tác khác:
+
+```powershell
+python chay.py bo_giao.py TN_Giao_Don1
+python chay.py xuat_unreal.py --dong TN_Giao_Don1
+```
+
+Bốn đòn trong chuỗi nối tiếp nhau, nên sửa `Don1` thì tính lại và xuất cả `Don2`. Không ghi tên nào thì lệnh đầu tính lại hết 39 động tác.
+
+## Vũ khí
+
+Vũ khí là **món rời**, không thuộc về nhân vật nào. Mỗi món một thư mục trong `blender/vu_khi`. Katana và khiên của samurai vẫn nằm trong thư mục samurai vì vỏ kiếm gắn liền với bộ giáp.
+
+| Trong `vu_khi/giao` | Nội dung |
+| --- | --- |
+| `giao.blend` | Cây giáo dài 2,30 m, 6.080 tam giác |
+| `giao.py` | Dựng cây giáo và ảnh vật liệu. Chạy không kèm gì là dựng lại, kèm `--xuat` là xuất cho Unreal, kèm `--deo` là tính lại chỗ đeo sau lưng |
+| `parts/`, `tex/` | Mô hình và ảnh dùng khi ghép vào file xem |
+
+**Thêm một vũ khí mới:**
+
+1. Chép thư mục `vu_khi/giao` thành thư mục mới rồi sửa phần dựng hình. Chỗ tay phải nắm phải nằm đúng ở `KIEM["tam"]`, thân vũ khí chạy theo `KIEM["huong"]` (cả hai trong `khung.py`), như vậy vào game là khớp tay ngay.
+2. Cùng kiểu cầm với món đã có (ví dụ một cây giáo khác) thì không phải làm động tác mới.
+3. Kiểu cầm mới thì viết một bộ động tác như `bo_giao.py`.
+4. Nhập vào Unreal theo phần vũ khí trong README của project Unreal.
+
 ## Bộ động tác dùng chung
 
-Cả 82 động tác của Hoang Hiệp và 72 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 82 động tác của Hoang Hiệp và 111 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 

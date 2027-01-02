@@ -1,0 +1,5 @@
+# Anh thu khi dang lam
+anh/
+*.blend1
+# FBX cho Unreal: tao lai bang "python chay.py giao.py --xuat"
+fbx/

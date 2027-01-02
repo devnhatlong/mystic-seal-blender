@@ -54,13 +54,19 @@ def nhay_chem_khong(ten="NhayChem"):
 
 def dong(ten):
     import don_danh as DD
-    ten = ten or [*C.DUNG, *DD.DON, "NhayChemKhong", "TN_NhayChemKhong"]; goc = DD.don_da_tinh; K = {t: nhay_chem_khong(t[:-5]) for t in ("NhayChemKhong", "TN_NhayChemKhong") if t in ten}; DD.don_da_tinh = lambda t: K.get(t) or goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac()
+    ten = ten or [*C.DUNG, *DD.DON, "NhayChemKhong", "TN_NhayChemKhong"]; goc = DD.don_da_tinh; K = {t: nhay_chem_khong(t[:-5]) for t in ("NhayChemKhong", "TN_NhayChemKhong") if t in ten}; DD.don_da_tinh = lambda t: K.get(t) or goc(t); C.xuat_fbx(ten, None, os.path.join(RA, "dong_tac")); duong_goc(); luoi_bac(); hai_tay()
 
 
 def luoi_bac():
     """Dong tac cau thang: giua mat bac dau tien cach goc nhan vat bao xa luc bat dau, va mot vong di duoc bao xa (cm). Game dua vao do de canh cho chan roi dung giua bac."""
     import don_danh as DD
     J = {t: dict(giua=round(D["bac"]["moc"] * 100, 2), vong=round(float(-DD.v3(DD.dich_goc(D))[1]) * 100, 2)) for t, D in ((t, DD.DON[t]) for t in DD.DON) if D.get("bac")}; json.dump(J, open(os.path.join(RA, "luoi_bac.json"), "w")); print("LUOI BAC", J)
+
+
+def hai_tay():
+    """Vu khi hai tay: [giay, 0..1] = tay trai dang nam tren can bao nhieu phan, moi khung mot moc. Game dua vao do de khoa tay trai dung tren can (nhan vat vai rong, tay ngan hon van nam dung)."""
+    import don_danh as DD
+    J = {t: [[round(f / 30, 4), round(float(DD.cong(D["bam_l"], f)[0]), 3)] for f in range(D["n"] + 1)] for t, D in ((t, DD.DON[t]) for t in DD.DON) if D.get("giao")}; json.dump(J, open(os.path.join(RA, "hai_tay.json"), "w")); print("HAI TAY", len(J), "dong tac")
 
 
 def duong_goc():

@@ -43,11 +43,27 @@ def xuat_fbx(ten, giu=BO, d=None):
     print("FBX", len(ten), "dong tac ->", d)
 
 
+def cam_giao(rig):
+    """Nguoi mau cam giao trong cac dong tac TN_Giao_: them xuong giao_r nam trung sword_r (khong thu nho theo no), roi doi kiem khien lay giao bang cach thu nho xuong."""
+    from bpy_extras import anim_utils
+    p = os.path.normpath(os.path.join(HERE, "..", "..", "vu_khi", "giao", "parts", "giao.blend"))
+    if not os.path.exists(p): print("khong co", p, "-> nguoi mau khong cam giao"); return
+    with bpy.data.libraries.load(p) as (a, b): b.objects = ["SM_GIAO"]
+    o = b.objects[0]; bpy.context.scene.collection.objects.link(o); o.name = "NM_giao"; o.vertex_groups["sword_r"].name = "giao_r"; o.data.materials.clear(); o.data.materials.append(bpy.data.objects["NM_kiem"].data.materials[0]); [o.modifiers.remove(m) for m in list(o.modifiers)]; o.parent = rig; o.modifiers.new("Armature", "ARMATURE").object = rig
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT"); E = rig.data.edit_bones; c = E["sword_r"]; x = E.new("giao_r"); x.head, x.tail, x.roll, x.parent, x.inherit_scale = c.head, c.tail, c.roll, c, "NONE"; bpy.ops.object.mode_set(mode="OBJECT")
+    for a in bpy.data.actions:
+        g = "_Giao_" in a.name; C = anim_utils.action_ensure_channelbag_for_slot(a, a.slots[0])
+        for q in (q for q in C.fcurves if g and q.data_path in ('pose.bones["sword_r"].scale', 'pose.bones["shield_l"].scale')):
+            for k in q.keyframe_points: k.co.y = .001
+            q.update()
+        for i in range(3): C.fcurves.new('pose.bones["giao_r"].scale', index=i, group_name="giao_r").keyframe_points.insert(0, 1. if g else .001)
+
+
 def thu_vien():
     """File .blend: nguoi mau tron mang moi dong tac; TrinhDien noi tat ca lai de xem."""
     reset(); O = N.nguoi_mau(); giu = BO | THEM_VK; rig = xuong_chung(giu); s = bpy.context.scene
     for o in O: o.parent = rig; m = o.modifiers.new("Armature", "ARMATURE"); m.object = rig
-    dong_tac(rig, giu); s.frame_set(0); os.makedirs(RA, exist_ok=True); p = os.path.join(RA, "dong_tac_chung.blend"); rig.show_in_front = False; rig.hide_set(False)
+    dong_tac(rig, giu); cam_giao(rig); s.frame_set(0); os.makedirs(RA, exist_ok=True); p = os.path.join(RA, "dong_tac_chung.blend"); rig.show_in_front = False; rig.hide_set(False)
     from bo_dung import _light
     _light(); bpy.ops.wm.save_as_mainfile(filepath=p, compress=True); print("THU VIEN", p, os.path.getsize(p) // 1024, "KB,", len(bpy.data.actions), "dong tac")
 

@@ -36,7 +36,8 @@ Dong tac TAY KHONG (the="khong", dung chung cho moi nhan vat): bat dau va ket th
   cui_*            : [(khung, (x, y, z))] huong khuyu (truc nguc) khi bam.   long_* : [(khung, (hx, hy, hz, qx, qy, qz))] huong ban tay va huong long ban tay (truc the gioi) khi bam.
   neo_*            : ten xuong: diem_* tinh tu khop xuong do theo truc cua no (vd tay dat tren goi: "calf_l").
   cam              : True = than, chan, canh tay theo cach TAY KHONG nhung hai tay CAM kiem va khien nhu the chien dau (khong giau kiem khien): Di, Chay, ChayNhanh. Khong dung ngon_*; ban_l chi dung so dau (up / ngua ca cang tay, khien gan cung cang tay);
-                     khien = xoay them tam khien quanh tay nam (truc nguc, do)."""
+                     khien = xoay them tam khien quanh tay nam (truc nguc, do).
+  giao             : [(khung, (cho nam, lan))] tay phai cam GIAO DAI, nam o cho cach chuoi bao nhieu met; lan = can giao lan quanh truc cua no (do). Tay trai cung nam can khi bam_l = 1. Cac dong tac TN_Giao_* deu sinh tu bo_giao.py."""
 from mathutils import Quaternion
 from khung import *
 import lap_rap as L
@@ -170,6 +171,7 @@ def tay_khong(Q, D, f, T, A):
         if w > 0: p = p * (1 - w) + H[s] * w; k = don(k) * (1 - w) + don(cong(D["cui_" + s], f) if "cui_" + s in D else k) * w
         T["co_tay"][s] = p; T["khuyu"][s] = R5 @ don(k); T["ban"][s] = gt("ban_" + s); T["nam"][s] = ngon_tk(s, gt("ngon_" + s)[0])
     if D.get("cam"): cam_kiem_khien(D, f, T, R5)
+    if "giao" in D: v = cong(D["giao"], f); T["truot"], T["lan"] = GIAO["tam"] - v[0], v[1]; T["nam"] = dict(r=NAM_GIAO["r"], l=pha_nam(T["nam"]["l"], NAM_GIAO["l"], W["l"]))          # cam giao: xem bo_giao.py
     if any(W[s] > 0 and "long_" + s in D for s in "lr"):
         G = giai(T)
         for s in "lr":

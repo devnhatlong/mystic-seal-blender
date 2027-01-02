@@ -2,11 +2,12 @@
   python chay.py lap_do.py                -> ../nguoi_mac_dinh/nguoi_mac_dinh.blend, samurai.blend: mo hinh + bo dang TN_ (nhan Space de xem)
   python chay.py lap_do.py --xuat         -> ../nguoi_mac_dinh/fbx/{nguoi,toc}.fbx, fbx/{mu,giap,tay,chan}.fbx (mo hinh theo xuong), fbx/{kiem,khien}.fbx (mo hinh cung), vat_lieu.json, cho_deo.json
   them `nguoi` hoac `samurai` de chi lam mot ben.
+Nguoi mac dinh cam them cay giao (../../vu_khi/giao) de xem bo dong tac cam giao; giao khong xuat cung nhan vat, vu khi la mon roi.
 Nhan vat moi: chep thu muc samurai/, doi cac bo phan trong bo_phan/, sua MON, VU_KHI, DA_CHE o day."""
 from bo_dung import *
 from bo_dung import _light
 import json
-A_ = [a for a in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])]; BEN = [a for a in A_ if a in ("nguoi", "samurai")] or ["nguoi", "samurai"]; NGUOI = os.path.normpath(os.path.join(HERE, "..", "nguoi_mac_dinh"))
+A_ = [a for a in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])]; BEN = [a for a in A_ if a in ("nguoi", "samurai")] or ["nguoi", "samurai"]; NGUOI = os.path.normpath(os.path.join(HERE, "..", "nguoi_mac_dinh")); VK = os.path.normpath(os.path.join(HERE, "..", "..", "vu_khi"))
 MON = {"mu": ("mu", "khan"), "giap": ("giap", "sode", "vat", "vu_khi"), "tay": ("tay",), "chan": ("chan",)}          # mon do (mot mo hinh trong Unreal) gom cac bo phan nao
 VU_KHI = {"SM_KATANA": ("kiem", "sword_r"), "SM_KHIEN_TRON": ("khien", "shield_l")}          # vat bat dau bang ten nay: khong thuoc mon nao, xuat rieng, gan vao xuong cam no
 DA_CHE = ("MB_da_than", "MB_da_canh_tay", "MB_da_cang_tay", "MB_da_hong", "MB_da_dui", "MB_da_cang_chan", "MB_da_ban_chan", "MB_kho")          # phan da bi do che kin: bo di de khong loi qua do
@@ -91,13 +92,17 @@ def cho_deo(rig, W, D, lung=dict(cho=(.0, 1.22), nghieng=0., nga=.10, ho=.006, l
 CANH_KIEM = [("dung tho", ["TN_DungTho"]), ("di bo", ["TN_Di"] * 4), ("chay", ["TN_Chay"] * 4), ("gio khien, do, ha khien", ["TN_GioKhien", "TN_DoKhien", "TN_HaKhien"]), ("di trong the thu", ["TN_DiToi", "TN_DiToi"]), ("lui trong the thu", ["TN_DiLui", "TN_DiLui"]), ("ngoi xuong, ngoi, dung day", ["TN_NgoiXuong", "TN_Ngoi", "TN_DungDay"]), ("di rinh", ["TN_NgoiDi"] * 4), ("nhay", ["TN_NhayLen", "TN_TiepDat"]), ("chem nhe", ["TN_DanhNhe1"]), ("trong kich", ["TN_DanhManh"]), ("lan ne", ["TN_LanNe"])]
 CANH_KHONG = [("dung tho", ["TN_TayKhong_DungTho"]), ("di bo", ["TN_TayKhong_Di"] * 4), ("chay", ["TN_TayKhong_Chay"] * 4), ("ngoi xuong, ngoi, dung day", ["TN_TayKhong_NgoiXuong", "TN_TayKhong_Ngoi", "TN_TayKhong_DungDay"]), ("di rinh", ["TN_TayKhong_NgoiDi"] * 4), ("the thu", ["TN_TayKhong_ChienDau"]), ("chuoi 5 don", ["TN_TayKhong_Da"]), ("dam manh", ["TN_TayKhong_DamManh"]), ("dam tu luc", ["TN_TayKhong_DamTuLuc"]), ("dam khi chay", ["TN_TayKhong_DamChay"]), ("lan roi dam", ["TN_TayKhong_DamLan"]), ("nhay dam", ["TN_TayKhong_NhayDam"]), ("ha tay, dung tho", ["TN_TayKhong_VeDungTho", "TN_TayKhong_DungTho"])]
 
+G_ = lambda *a: ["TN_Giao_" + x if isinstance(x, str) else x for x in a]
+CANH_GIAO = [("giao: dung tho", G_("DungTho")), ("giao: di bo", G_(*["Di"] * 4)), ("giao: chay", G_(*["Chay"] * 4)), ("giao: chay nhanh", G_(*["ChayNhanh"] * 5)), ("giao: the chien dau", G_("ChienDau")), ("giao: gio do, do, ha do", G_("GioDo", "Do", "HaDo")), ("giao: di trong the do", G_("DiToi", "DiToi")), ("giao: ngoi xuong, ngoi, dung day", G_("NgoiXuong", "Ngoi", "DungDay")), ("giao: di rinh", G_(*["NgoiDi"] * 4)), ("giao: nhay", G_("NhayLen", "TiepDat")),
+             ("giao: chuoi 4 don", G_("Don4")), ("giao: dam manh", G_("DonManh")), ("giao: dam tu luc", G_("DonTuLuc")), ("giao: dam khi chay", G_("DonChay")), ("giao: lan roi dam", G_("DonLan")), ("giao: nhay dam", G_("DonNhay")), ("giao: gat don", G_("Gat")), ("giao: huc can", G_("Huc")), ("giao: lan ne", G_("LanNe")), ("giao: nhay lui", G_("NhayLui")), ("giao: ve dung tho", G_("VeDungTho", "DungTho"))]
+
 
 def luu_xem(p, rig, objs, canh, an):
     import lap_rap as L, don_danh as DD
-    s = bpy.context.scene; K = []; L.TAI_CHO |= {"TN_Di", "TN_Chay", "TN_TayKhong_Di", "TN_TayKhong_Chay", "TN_NgoiDi", "TN_TayKhong_NgoiDi", "TN_DiToi", "TN_DiLui"}
-    for t in dict.fromkeys(x for _, M in canh for x in M): q = DD.don_da_tinh(t); L.dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], an)
-    for t, M in canh: s.timeline_markers.new(t, frame=len(K)); print("CANH %-28s khung %4d" % (t, len(K))); K += L.noi_canh(DD, M)
-    L.dong_tac(rig, "TrinhDien", K, an=an); s.render.fps = L.FPS; s.frame_start, s.frame_end = 0, len(K) - 1; rig["co_dong_tac"] = 1; rig.animation_data_create(); L.chon(rig, "TrinhDien"); s.frame_set(0); rig.hide_set(True); _light(); bpy.ops.wm.save_as_mainfile(filepath=p, compress=True); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile(compress=True); print("LUU", p, os.path.getsize(p) // 1024, "KB,", sum(tris(o) for o in objs), "tam giac")
+    s = bpy.context.scene; K = []; L.TAI_CHO |= {"TN_Di", "TN_Chay", "TN_TayKhong_Di", "TN_TayKhong_Chay", "TN_NgoiDi", "TN_TayKhong_NgoiDi", "TN_DiToi", "TN_DiLui", *("TN_Giao_" + x for x in ("Di", "Chay", "ChayNhanh", "NgoiDi", "DiToi"))}; A = []
+    for t in dict.fromkeys(x for _, M in canh for x in M): q = DD.don_da_tinh(t); L.dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], an and "_Giao_" not in t)
+    for t, M in canh: s.timeline_markers.new(t, frame=len(K)); print("CANH %-28s khung %4d" % (t, len(K))); q = L.noi_canh(DD, M); K += q; A += [an and "_Giao_" not in M[0]] * len(q)
+    L.dong_tac(rig, "TrinhDien", K, an=A); s.render.fps = L.FPS; s.frame_start, s.frame_end = 0, len(K) - 1; rig["co_dong_tac"] = 1; rig.animation_data_create(); L.chon(rig, "TrinhDien"); s.frame_set(0); rig.hide_set(True); _light(); bpy.ops.wm.save_as_mainfile(filepath=p, compress=True); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile(compress=True); print("LUU", p, os.path.getsize(p) // 1024, "KB,", sum(tris(o) for o in objs), "tam giac")
 
 
 if __name__ == "__main__":
@@ -105,7 +110,7 @@ if __name__ == "__main__":
         reset(); T = nap(NGUOI, "than"); Q = nap(NGUOI, "toc")
         if ben == "nguoi":
             if "--xuat" in A_: xuat_bo(NGUOI, {"nguoi": T, "toc": Q}, {})
-            else: rig = khung_xuong(); gan(rig, T + Q); luu_xem(os.path.join(NGUOI, "nguoi_mac_dinh.blend"), rig, T + Q, CANH_KHONG, True)
+            else: V_ = nap(os.path.join(VK, "giao"), "giao"); rig = khung_xuong(); gan(rig, T + Q + V_); luu_xem(os.path.join(NGUOI, "nguoi_mac_dinh.blend"), rig, T + Q + V_, CANH_KHONG + CANH_GIAO, True)
             continue
         D = {m: [o for b in B for o in nap(HERE, b)] for m, B in MON.items()}; W, D["giap"] = tach_vu_khi(D["giap"])
         if "--xuat" in A_:

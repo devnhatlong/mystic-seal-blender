@@ -55,7 +55,7 @@ def the_cua(ten, f, moc=None):
     for b in ("pelvis", "spine_01", "spine_03", "spine_05"): K[b] = eu(B["xoay"].get(b, I).T @ T["xoay"].get(b, I))
     for s in "lr":
         c = "clavicle_" + s; K[c] = np.asarray(DD.cong(E[c], f), float) if c in E else np.zeros(3); F = T["ban_chan"][s]; yaw = math.degrees(math.atan2(F[1, 0], F[0, 0])); h = math.degrees(math.atan2(F[2, 1], F[2, 2])); x = np.array(dat_co_chan(s, T["co_chan"][s], h, yaw), float); x[:2] -= g[:2]; K["chan_" + s] = x; K["got_" + s] = v_(h)
-        K["diem_" + s] = G["hand_" + s][1] - g; K["cui_" + s] = np.asarray(T["khuyu"][s], float); K["ban_" + s] = np.asarray(T["ban"][s], float); K["ngon_" + s] = np.atleast_1d(np.asarray(DD.cong([(a, Q["ngon_" + s] if v is None else v) for a, v in E["ngon_" + s]], f), float)) if "ngon_" + s in E else v_(Q["ngon_" + s])
+        K["diem_" + s] = G["hand_" + s][1] - g; K["cui_" + s] = np.asarray(T["khuyu"][s], float); K["ban_" + s] = np.asarray(T["ban"][s], float); K["ngon_" + s] = np.atleast_1d(np.asarray(DD.cong([(a, Q["ngon_" + s] if v is None else v) for a, v in E["ngon_" + s]], f), float)) if "ngon_" + s in E else np.atleast_1d(np.asarray(Q["ngon_" + s], float))
     return K
 
 

@@ -133,13 +133,28 @@ NGON_TK = [(-1., dict(index=(-21, -12, -7, 5), middle=(-29, -17, -8, 0), ring=(-
 # nam dam CHUAN cua nguoi mac dinh: giai tren luoi ban tay that, dau ngon cham long ban tay, bon ngon sat nhau, ngon cai gap ngang om ngoai ngon tro va ngon giua. Goi bang ngon = 10 (buong long) .. 11 (nam kin); so thu 4, 5 = khep dau ngon, khep dot giua; ngon cai so thu 6 = xoay bung ngon vao
 NAM_DAM = dict(index=(64, 86.1, 64.6, -7.7, -9.7), middle=(59.9, 83.2, 71.3, 0.4, -2.5), ring=(62.6, 85.2, 66, 12.3, 4.3), pinky=(77.3, 81.2, 63.9, 20.7, 9.3), thumb=(23.6, 30.4, 35.6, 32.8, 50.9, -32.2), khum=9)
 def ngon_tk(s, x):
-    """x: -1 .. 1 theo NGON_TK (bo TayKhong_ cu); 10 .. 11 = tu buong long toi nam dam chuan NAM_DAM (bo TN_)."""
+    """x: -1 .. 1 theo NGON_TK (bo TayKhong_ cu); 10 .. 11 = tu buong long toi nam dam chuan NAM_DAM (bo TN_); 9 .. 10 = tu xoe ban tay (sap chup lay vat) toi buong long."""
     x = float(x)
-    if x >= 9: A, B, u = {k: v if k == "khum" else (*v, 0.) for k, v in NGON_TK[2][1].items()}, NAM_DAM, max(0., min(1., x - 10))
+    if x >= 9: X, L = ({k: v if k == "khum" else (*v, 0.) for k, v in NGON_TK[i][1].items()} for i in (1, 2)); A, B, u = (X, L, x - 9) if x < 10 else (L, NAM_DAM, min(1., x - 10))
     else: x = max(-1., min(1., x)); i = max(1, next(i for i, k in enumerate(NGON_TK) if k[0] >= x)); (a, A), (b, B) = NGON_TK[i - 1], NGON_TK[i]; u = (x - a) / (b - a)
     r = {k: np.array(A[k], float) * (1 - u) + np.array(B[k], float) * u for k in A}; r["khum"] = float(r["khum"])
     if s == "l": r["thumb"] = r["thumb"] * (1, -1, -1, 1, 1, -1)[:len(r["thumb"])]; r.update({k: r[k] * (1, 1, 1, -1, -1)[:len(r[k])] for k in NGON})
     return r
+
+
+def pha_nam(A, B, w):
+    """Tron hai bo goc ngon tay (dict nhu NAM_KIEM), w = 0..1 phan cua B."""
+    r = {}
+    for k in B:
+        if k == "khum": r[k] = float(A[k]) * (1 - w) + float(B[k]) * w; continue
+        if k not in NGON and k != "thumb": continue
+        a, b = np.array(A[k], float), np.array(B[k], float); n = max(len(a), len(b)); r[k] = np.pad(a, (0, n - len(a))) * (1 - w) + np.pad(b, (0, n - len(b))) * w
+    return r
+
+
+NAM_GIAO = dict(index=(33.1, 58.7, 44.5, 2.0), middle=(52.4, 48.4, 38.2, 2.5), ring=(69.8, 31.9, 51.2, -1.0), pinky=(78.7, 26.5, 30.2, -6.4), thumb=(6.2, 25.4, 29.1, 12.4, 59.7), khum=0.)          # om vua can tron ban kinh 15,5 mm: moi dot ngon cham can (lun 1 mm), giai tren luoi nguoi mac dinh
+NAM_GIAO = dict(r=NAM_GIAO, l={k: v if k == "khum" else tuple(x * y for x, y in zip(v, (1, -1, -1, 1, 1) if k == "thumb" else (1, 1, 1, -1))) for k, v in NAM_GIAO.items()})
+GIAO = dict(dai=2.30, tam=1.05, luoi=.33, day=.005)          # giao dai (m): ca cay, diem can bang tinh tu chuoi (mo hinh dat diem nay vao long ban tay phai), luoi thep
 
 
 def giai(T):
@@ -174,6 +189,7 @@ def giai(T):
         if b[:-2] == "hand" and s in T.get("tay", {}): R[b] = R[b] @ T["tay"][s]
         if b == "hand_r" and "ban_tay_r" in T: R[b] = T["ban_tay_r"]        # don danh: huong ban tay tinh san
         if b == "hand_l" and giua: R[b] = _co_khien(R[b], don(V(*T["khien"])))
+        if b == "sword_r" and "truot" in T: a = R[b]; R[b] = a @ xoay(KIEM["huong"], T.get("lan", 0.)); P[b] = P["hand_r"] + a @ (KIEM["tam"] - GOC["hand_r"]) + R[b] @ (GOC[b] - KIEM["tam"]) + a @ (KIEM["huong"] * T["truot"] + TAY["r"]["q"] * GIAO["day"])          # giao: can truot doc long ban tay phai va lan quanh truc cua no
         if b == "shield_l" and giua: R[b] = _mat_khien(R["hand_l"], don(V(*T["khien"]))); P[b] = P["hand_l"] + R["hand_l"] @ (QUAI["tam"] - GOC["hand_l"]) + R[b] @ KHIEN["n"] * QUAI["cao"]
         elif b == "shield_l" and "khien_u" in T:          # khien xoay rieng trong tay, ban tay van nam dung quai
             h, k = TAY["l"]["c"], KHIEN; R[b] = khung3(T["khien_u"], T["khien"]) @ khung3(k["u"], k["n"]).T; P[b] = P["hand_l"] + R["hand_l"] @ (h - GOC["hand_l"]) - R[b] @ (h - GOC[b])

@@ -78,7 +78,7 @@ def chan_di(A, B, k):
     return T
 
 
-THEO = ("pelvis", "shield_l", "ik_foot_l", "ik_foot_r", "ik_hand_gun", "ik_hand_l")          # xuong di chuyen duoc, khong chi xoay: ik_* phai theo ban chan, ban tay thi bo chinh ban chan trong Unreal moi chay dung
+THEO = ("pelvis", "sword_r", "shield_l", "ik_foot_l", "ik_foot_r", "ik_hand_gun", "ik_hand_l")          # xuong di chuyen duoc, khong chi xoay: ik_* phai theo ban chan, ban tay thi bo chinh ban chan trong Unreal moi chay dung
 def dong_tac(rig, ten, K, goc=None, an=False, xuong=None):
     """K = tu the da giai tung khung (theo goc); goc = (x, y[, z]) cua goc tung khung. Ghi thanh action `ten`, moi khung mot khoa (kenh dung im thi hai khoa). an = True (hoac danh sach tung khung): giau kiem va khien bang cach thu nho xuong cua chung. xuong = chi ghi cac xuong nay."""
     from bpy_extras import anim_utils
@@ -199,7 +199,7 @@ def cac_dong_tac(rig):
     m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, NHIP["VeDungTho"], 14
     A, B = dung("DungTho"), dung("ChienDau"); K = A[:-1] + [giai(chan_di(tho(m, k / a % 1), chien(c, (k - D) / b % 1), k / D)) for k in range(D)] + B[:-1]; nhan = [("dung tho", 0), ("vao the", a), ("chien dau", a + D)]
     dong_tac(rig, "DungTho", A); dong_tac(rig, "ChienDau", B); [dong_tac(rig, t, dung(t)) for t in ("VeDungTho", "GioKhienDung")]
-    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.la_khong(DD.DON[t].get("the")) and not DD.DON[t].get("cam")); NHIP[t] = q["n"]
+    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.la_khong(DD.DON[t].get("the")) and not DD.DON[t].get("cam") and "giao" not in DD.DON[t]); NHIP[t] = q["n"]
     co = lambda M: all(isinstance(x, int) or (x if isinstance(x, str) else x[0]) in DD.DON.f for x in M); AN = [False] * len(K)
     for ten, M in CANH:
         if co(M): nhan.append((ten, len(K))); K += noi_canh(DD, M) + B[1:NGHI]          # xong mot canh thi ve cho cu, sang canh sau
