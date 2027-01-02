@@ -18,7 +18,7 @@ SY = SAM["saya"]; LV = SY["dai"]
 KH = dict(kiem=he(KATANA["canh"], KIEM["huong"], KIEM["tam"]), vo=he((0, 0, 1), SY["huong"], SY["mieng"]), khien=he(-cheo(KHIEN["n"], KHIEN["u"]), KHIEN["u"], KHIEN["c"]))
 XUONG = dict(kiem="sword_r", khien="shield_l", vo="scabbard"); MO = {v: k for k, v in XUONG.items()}; TEN = dict(kiem="SM_KATANA", khien="SM_KHIEN_TRON", vo="SAM_saya")
 def mt(k): M, o = KH[k]; m = Matrix(M.tolist()).to_4x4(); m.translation = Vector(o); return m
-rieng = lambda k, p: KH[k][0].T @ (np.asarray(p, float) - KH[k][1]); huong_rieng = lambda k, v: KH[k][0].T @ np.asarray(v, float)
+rieng = lambda k, p: KH[k][0].T @ (np.asarray(p, float) - KH[k][1])
 G = []
 def huong_ngoai(o):
     """Moi manh kin trong vat phai quay mat RA NGOAI (the tich co dau > 0): manh nao nguoc thi lat. Blender khong an mat sau nen nhin anh khong thay loi nay, nhung anh normal nuong ra z = -1 va Unreal se thay thung."""

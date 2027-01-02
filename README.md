@@ -297,6 +297,15 @@ python chay.py thiet_ke_don.py danh_manh
 python chay.py lap_rap.py
 ```
 
+Samurai và người mặc định diễn bản `TN_` riêng của đòn đó, nên phải tính lại cả bản này rồi xuất cả hai tên:
+
+```powershell
+python chay.py bo_tn.py TN_DanhManh
+python chay.py xuat_unreal.py --dong DanhManh TN_DanhManh
+```
+
+Với `NhayChem` thì xuất thêm `NhayChemKhong` và `TN_NhayChemKhong` (bản diễn lúc đang trên không).
+
 **Muốn chạy mạnh hoặc nhẹ hơn** thì sửa `don/chay_tk.py`, `don/chay_nhanh_tk.py`. Mỗi kênh viết là `(giá trị giữa, biên độ, khung đạt đỉnh, ...)`: số đầu trong `spine_01`, `spine_03`, `spine_05` là độ đổ người về trước, hai số đầu trong `canh_r` là tay kiếm ở phía trước hay phía sau và đánh xa bao nhiêu độ, `canh_l` là tay khiên. Chân và hông lấy từ bản tay không.
 
 **Đòn nối nhau thì phải tính lại theo thứ tự**, vì đòn sau bắt đầu từ tư thế của đòn trước:
@@ -405,7 +414,7 @@ python chay.py lap_do.py --xuat
 59 động tác tên bắt đầu bằng `TN_`. Samurai và người mặc định đang dùng bộ này, Hoang Hiệp vẫn dùng bộ cũ.
 
 - **Dựng mới theo ảnh:** đứng, đi, giơ khiên và đi quanh khi thủ, ngồi rình, nhảy và tiếp đất, kèm bản tay không của đứng, đi, ngồi.
-- **Lấy động tác cũ rồi chỉnh tay:** chạy, cầu thang, lăn, mọi đòn đánh, đỡ và trúng đòn. Chân và thân giữ nguyên, chỉ đổi cách cầm.
+- **Lấy động tác cũ rồi chỉnh tay:** chạy, cầu thang, lăn, mọi đòn đánh, đỡ và trúng đòn. Chân và thân giữ nguyên, chỉ đổi cách cầm. Riêng `TN_DoTrung` dựng theo thế thủ mới, còn `TN_PhanDon`, `TN_VoTheDo`, `TN_TiepDatManh` có vài khung đầu chuyển từ tư thế mới sang.
 
 Cách cầm của bộ này:
 
@@ -431,7 +440,7 @@ Lệnh đầu tính lại cả bộ. Đừng sửa tay các file `don/tn_*.py` v
 
 ## Bộ động tác dùng chung
 
-Cả 80 động tác của Hoang Hiệp và 59 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 82 động tác của Hoang Hiệp và 59 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 

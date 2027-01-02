@@ -426,6 +426,6 @@ def tap_tin(ten):
 if __name__ == "__main__":
     import thiet_ke_don as TK, runpy
     A = [a for a in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]) if a[:3] == "TN_"]; X = Kho(); d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "don")
-    for t in A or [t for t, _ in BO]: TK.ghi(X[t], os.path.join(d, tap_tin(t) + ".py"), "May sinh tu bo_tn.py, khong sua tay. Muon chinh: sua bo_tn.py roi chay: python chay.py bo_tn.py " + t)
+    for t in A or [t for t, _ in BO]: p = os.path.join(d, tap_tin(t) + ".py"); TK.ghi(X[t], p, "May sinh tu bo_tn.py, khong sua tay. Muon chinh: sua bo_tn.py roi chay: python chay.py bo_tn.py " + t); DD.DON.f[t] = p; DD.DON.pop(t, None)          # dong tac sau co the doc ngay ban vua ghi
     DD.DON.__init__(); [DD.DON.pop(t, None) for t in list(DD.DON.keys())]
     for t in A: print("=====", t); D = DD.DON[t]; G = DD.rieng(D); DD.kiem(D, G); (None if DD.la_khong(D.get("the")) else DD.canh_bao(D, G, DD.goc_the(D.get("the", "chien"))))          # chua tinh vai cho nhanh

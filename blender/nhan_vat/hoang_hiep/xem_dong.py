@@ -1,7 +1,7 @@
 """python chay.py xem_dong.py <anh ra> <goc nhin: truoc,cheo,phai,trai,sau> TEN:f,f,f ... : hang anh dat xam (Workbench), moi dong tac mot hang."""
 import sys; from bo_dung import *; import don_danh as DD
 A = sys.argv[sys.argv.index("--") + 1:]; RA, NHIN, DS = A[0], A[1], A[2:]
-Z = np.load(os.path.join(HERE, "..", "mau_than.npz")); TEN_ = [str(n) for n in Z["ten"]]; W = Z["W"]; VX = Z["V"]; F_ = Z["F"].tolist()
+Z = np.load(next(p for p in (os.path.join(HERE, "..", d, "mau_than.npz") for d in ("nguoi_mac_dinh", "")) if os.path.exists(p))); TEN_ = [str(n) for n in Z["ten"]]; W = Z["W"]; VX = Z["V"]; F_ = Z["F"].tolist()
 def than(G): P = np.zeros_like(VX); [np.add(P, W[:, j:j + 1] * ((VX - GOC[n]) @ G[n][0].T + G[n][1]), out=P) for j, n in enumerate(TEN_)]; return P
 d = {"truoc": (0, -1, .08), "cheo": (-.75, -1, .22), "cheo_t": (.75, -1, .22), "phai": (-1, 0, .05), "trai": (1, 0, .05), "sau": (.25, 1, .15)}[NHIN]; s = reset(); hang = []
 def mau(n, c): m = bpy.data.materials.new(n); m.diffuse_color = (*c, 1); return m
