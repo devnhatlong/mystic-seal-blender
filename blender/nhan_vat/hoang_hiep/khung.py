@@ -114,9 +114,15 @@ NGON_TK = [(-1., dict(index=(-21, -12, -7, 5), middle=(-29, -17, -8, 0), ring=(-
            (.35, dict(index=(16, 24, 14, 1), middle=(23, 30, 18, 0), ring=(28, 34, 20, -2), pinky=(31, 34, 21, -5), thumb=(-4, 2, 6, 12, 14), khum=3.)),
            (.7, dict(index=(48, 62, 34, 0), middle=(54, 66, 36, 0), ring=(58, 66, 36, -1), pinky=(62, 62, 36, -3), thumb=(-12, 6, 14, 26, 30), khum=5.)),
            (1., dict(index=(80, 98, 58, 0), middle=(84, 98, 58, 0), ring=(86, 96, 58, 0), pinky=(86, 92, 56, -2), thumb=(-20, 10, 22, 38, 52), khum=6.))]
+# nam dam CHUAN cua nguoi mac dinh: giai tren luoi ban tay that, dau ngon cham long ban tay, bon ngon sat nhau, ngon cai gap ngang om ngoai ngon tro va ngon giua. Goi bang ngon = 10 (buong long) .. 11 (nam kin); so thu 4, 5 = khep dau ngon, khep dot giua; ngon cai so thu 6 = xoay bung ngon vao
+NAM_DAM = dict(index=(64, 86.1, 64.6, -7.7, -9.7), middle=(59.9, 83.2, 71.3, 0.4, -2.5), ring=(62.6, 85.2, 66, 12.3, 4.3), pinky=(77.3, 81.2, 63.9, 20.7, 9.3), thumb=(23.6, 30.4, 35.6, 32.8, 50.9, -32.2), khum=9)
 def ngon_tk(s, x):
-    x = max(-1., min(1., float(x))); i = max(1, next(i for i, k in enumerate(NGON_TK) if k[0] >= x)); (a, A), (b, B) = NGON_TK[i - 1], NGON_TK[i]; u = (x - a) / (b - a); r = {k: np.array(A[k], float) * (1 - u) + np.array(B[k], float) * u for k in A}; r["khum"] = float(r["khum"])
-    if s == "l": r["thumb"] = r["thumb"] * (1, -1, -1, 1, 1); r.update({k: r[k] * (1, 1, 1, -1) for k in NGON})
+    """x: -1 .. 1 theo NGON_TK (bo TayKhong_ cu); 10 .. 11 = tu buong long toi nam dam chuan NAM_DAM (bo TN_)."""
+    x = float(x)
+    if x >= 9: A, B, u = {k: v if k == "khum" else (*v, 0.) for k, v in NGON_TK[2][1].items()}, NAM_DAM, max(0., min(1., x - 10))
+    else: x = max(-1., min(1., x)); i = max(1, next(i for i, k in enumerate(NGON_TK) if k[0] >= x)); (a, A), (b, B) = NGON_TK[i - 1], NGON_TK[i]; u = (x - a) / (b - a)
+    r = {k: np.array(A[k], float) * (1 - u) + np.array(B[k], float) * u for k in A}; r["khum"] = float(r["khum"])
+    if s == "l": r["thumb"] = r["thumb"] * (1, -1, -1, 1, 1, -1)[:len(r["thumb"])]; r.update({k: r[k] * (1, 1, 1, -1, -1)[:len(r[k])] for k in NGON})
     return r
 
 
@@ -161,8 +167,8 @@ def giai(T):
             if n[1] == "metacarpal" and k in ("ring", "pinky"): R[b] = R[b] @ xoay(cheo(don(g(1) - GOC[b]), q), c["khum"] * (1. if k == "pinky" else .5))
             elif n[1] in ("01", "02", "03") and k in c:
                 i = int(n[1]); d = don(g(i + 1) - g(i)) if i < 3 else don(g(3) - g(2))
-                if k == "thumb": R[b] = R[b] @ (goc3(*c[k][:3]) if i == 1 else xoay(cheo(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[k][i + 1]))
-                else: R[b] = R[b] @ (xoay(q, c[k][3]) if i == 1 else np.eye(3)) @ xoay(cheo(d, q), c[k][i - 1])
+                if k == "thumb": R[b] = R[b] @ (goc3(*c[k][:3]) if i == 1 else xoay(cheo(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[k][i + 1]) @ (xoay(d, c[k][5]) if i == 2 and len(c[k]) > 5 else np.eye(3)))          # so thu 6 (neu co): xoay hai dot ngoai quanh than ngon, cho bung ngon cai ap vao cac ngon
+                else: R[b] = R[b] @ (xoay(TAY[s]["h"], c[k][4]) if i == 1 and len(c[k]) > 4 else np.eye(3)) @ (xoay(q, c[k][3]) if i == 1 else np.eye(3)) @ xoay(cheo(d, q), c[k][i - 1])          # so thu 5 (neu co): ep ngon ngang khi da gap, cho cac ngon sat nhau trong nam dam
         elif s in T.get("nam", {}) and len(n) == 2 and n[1] in ("01", "02", "03") and (n[0] in NGON or n[0] == "thumb"):
             k = int(n[1]) - 1; d = don(GOC.get("%s_%02d_%s" % (n[0], k + 2, s), 2 * GOC[b] - GOC["%s_%02d_%s" % (n[0], max(k, 1), s)]) - GOC[b]); q = TAY[s]["q"]; c = T["nam"][s]
             if n[0] == "thumb": R[b] = R[b] @ xoay(cheo(d, don(q * .75 + (GOC["pinky_01_" + s] - GOC["index_01_" + s]) * 6)), c[3] * (.55, .8, 1.)[k])
@@ -210,9 +216,9 @@ THE["tn_ngoi"] = dict(hong=(.0, .115, -.465), xoay=dict(pelvis=goc3(x=21, z=-10)
     co_chan=_CN[0], goi=_CN[1], ban_chan=_CN[2], co_tay=dict(r=(-0.371, -0.091, 0.381), l=(0.363, -0.244, 0.496)), khuyu=dict(r=(-0.18, 0.94, 0.3), l=(0.17, 0.98, 0.06)), luoi=(0.03, -0.99, 0.08), khien=(1, -.35, .15), khien_u=(0, .1, 1), nam=_K)
 # tay khong cua cung cac the do (ten bat dau bang "khong": tay theo goc khop canh, ban, ngon)
 THE["khong_tn"] = dict(hong=(0, .005, -.046), xoay=dict(pelvis=goc3(x=1, z=-4), spine_01=goc3(x=2, z=1), spine_03=goc3(x=4, z=2), spine_05=goc3(x=2), neck_01=goc3(x=3, z=1), head=goc3(x=-2)), co_chan=dict(l=(.290, -.130, .082), r=(-.290, .100, .082)), goi=_CO[1], ban_chan=_CO[2],
-    canh=dict(r=(-3, 29, 14, 19), l=(-1, 28, 14, 20)), ban=dict(r=(26, 10, 0), l=(26, 10, 0)), ngon=dict(r=.72, l=.70))
+    canh=dict(r=(-12.6, 23.4, 6.5, 42.8), l=(-11.9, 22.6, 4.8, 43.4)), ban=dict(r=(-13.6, -4, 2), l=(-13.4, -4, 0.1)), ngon=dict(r=10.97, l=10.97))          # khuyu dua ra sau lung, cang tay gap ra truoc; nam dam quay dung nhu dang cam kiem chi ra truoc (ngon cai phia truoc, mu tay ra ngoai)
 THE["khong_ngoi"] = dict(hong=(.0, .115, -.465), xoay=dict(pelvis=goc3(x=21, z=-8), spine_01=goc3(x=15, z=2), spine_03=goc3(x=17, z=3), spine_05=goc3(x=11, z=2), neck_01=goc3(x=-23), head=goc3(x=-31)), co_chan=_CN[0], goi=_CN[1], ban_chan=_CN[2],
-    canh=dict(r=(26, 36, 14, 50), l=(26, 29, 14, 52)), ban=dict(r=(34, 14, 0), l=(34, 14, 0)), ngon=dict(r=.72, l=.72))
+    canh=dict(r=(18, 37.1, -2.8, 61.5), l=(21.4, 30.5, -1.3, 64.6)), ban=dict(r=(-23.2, -4, 5.2), l=(-24, -4, -0.5)), ngon=dict(r=10.97, l=10.97))
 
 
 # ================================================================== ghep danh sach xuong

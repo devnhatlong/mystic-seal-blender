@@ -402,11 +402,14 @@ python chay.py lap_do.py --xuat
 
 ### Bộ dáng theo ảnh chụp
 
-30 động tác tên bắt đầu bằng `TN_`: đứng, đi, giơ khiên và đi quanh khi thủ, ngồi rình và đi khi ngồi, nhảy và tiếp đất, lăn né, chém sau khi lăn, xuống cầu thang. Trừ nhóm khiên, nhóm nhảy và chém sau khi lăn, động tác nào cũng có bản tay không. Samurai và người mặc định đang dùng bộ này. Đánh và chạy vẫn dùng động tác cũ. Lăn né, chém sau khi lăn và xuống cầu thang giữ nguyên cách cũ, chỉ sửa vỏ kiếm: vỏ của samurai dài hơn nên tính lại để không cắm xuống đất hay vào bậc thang (số đo `VO_DAI` trong `khung.py`).
+34 động tác tên bắt đầu bằng `TN_`: đứng, đi, giơ khiên và đi quanh khi thủ, ngồi rình và đi khi ngồi, nhảy và tiếp đất, lăn né, chém sau khi lăn, xuống cầu thang. Trừ nhóm khiên, nhóm nhảy và chém sau khi lăn, động tác nào cũng có bản tay không. Samurai và người mặc định đang dùng bộ này. Đánh vẫn dùng động tác cũ. Chạy, chạy nhanh và lên cầu thang tay không giữ nhịp cũ, chỉ thay bàn tay bằng nắm đấm chuẩn. Lăn né, chém sau khi lăn và xuống cầu thang giữ nguyên cách cũ, chỉ sửa vỏ kiếm: vỏ của samurai dài hơn nên tính lại để không cắm xuống đất hay vào bậc thang (số đo `VO_DAI` trong `khung.py`).
 
 | Muốn chỉnh | Sửa ở đâu (trong `hoang_hiep`) |
 | --- | --- |
 | Dáng đứng, thủ, ngồi | `khung.py`: `THE["tn_dung"]`, `THE["tn_thu"]`, `THE["tn_ngoi"]`, tay không là `khong_tn`, `khong_ngoi` |
+| Khuỷu tay khi tay không | Trong `khong_tn`, `khong_ngoi`: `canh` là (đưa tay ra trước, dang ra, xoay, **gập khuỷu**), tính bằng độ. Số đầu càng âm thì khuỷu càng ra sau. Lúc đi thì sửa `K["canh_l"]`, `K["canh_r"]` trong hàm `di` của `bo_tn.py` |
+| Hướng nắm đấm | `ban` cùng chỗ đó, số đầu xoay nắm đấm. Đang đặt sao cho nắm đấm chỉ ra trước như cầm kiếm |
+| Nắm đấm | `khung.py`: `NAM_DAM`. Gọi bằng `ngon` từ 10 (buông lỏng) tới 11 (nắm kín) |
 | Nhịp bước, độ nhún, tay vung | Các hàm trong `bo_tn.py` |
 
 ```powershell
@@ -418,7 +421,7 @@ Lệnh đầu tính lại cả bộ. Đừng sửa tay các file `don/tn_*.py` v
 
 ## Bộ động tác dùng chung
 
-Cả 80 động tác của Hoang Hiệp và 30 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 80 động tác của Hoang Hiệp và 34 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 

@@ -116,13 +116,13 @@ def ve_dung_tho(don_):
 
 
 def ngoi_xuong(kh, don_):
-    p = "TN_TayKhong_" if kh else "TN_"; d = lambda f: dict(hong=(0, 0, -.030 * nua(f, 9, 18)), spine_03=(4 * nua(f, 2, 11), 0, 0), pelvis=(5 * nua(f, 1, 11), 0, 0), **(dict(canh_r=(0, 15 * nua(f, 4, 19), 0, 0), canh_l=(0, 6 * nua(f, 4, 19), 0, 0)) if kh else {}))
-    return chuyen(p + "NgoiXuong", luc(don_[p + "DungTho"], 0), luc(don_[p + "Ngoi"], 0), 19, dict(hong=[(0, 0), (2, .05), (12, 1), (19, 1)], than=[(0, 0), (1.5, .08), (10, 1.0), (19, 1)], dau=[(0, 0), (2, .05), (12, 1)], tay_l=[(0, 0), (3, .06), (14, 1)], tay_r=[(0, 0), (4, .06), (15, 1)], luoi=[(0, 0), (1.5, .08), (11.5, 1)]),          # mui kiem nhac truoc khi nguoi ha xuong, khoi quet san
+    p = "TN_TayKhong_" if kh else "TN_"; d = lambda f: dict(hong=(0, 0, -.030 * nua(f, 9, 18)), spine_03=(4 * nua(f, 2, 11), 0, 0), pelvis=(5 * nua(f, 1, 11), 0, 0), **(dict(canh_r=(0, 7 * nua(f, 4, 19), 0, 0), canh_l=(0, 4 * nua(f, 4, 19), 0, 0), ban_r=(-5 * nua(f, 4, 19), 0, 0)) if kh else {}))
+    return chuyen(p + "NgoiXuong", luc(don_[p + "DungTho"], 0), luc(don_[p + "Ngoi"], 0), 19, dict(hong=[(0, 0), (2, .05), (12, 1), (19, 1)], than=[(0, 0), (1.5, .08), (10, 1.0), (19, 1)], dau=[(0, 0), (2, .05), (12, 1)], tay_l=[(0, 0), (1.5, .09), (9.5, 1)] if kh else [(0, 0), (3, .06), (14, 1)], tay_r=[(0, 0), (2, .09), (10, 1)] if kh else [(0, 0), (4, .06), (15, 1)], luoi=[(0, 0), (1.5, .08), (11.5, 1)]),          # mui kiem nhac truoc khi nguoi ha xuong, khoi quet san
         dict(l=(1, 9, .050, 16), r=(3, 12, .030, 40)), d, ket_thuc=(p + "Ngoi", 0))
 
 
 def dung_day(kh, don_):
-    p = "TN_TayKhong_" if kh else "TN_"; d = lambda f: dict(hong=(0, -.035 * nua(f, 0, 12), 0), spine_03=(3 * nua(f, 0, 10), 0, 0), pelvis=(5 * nua(f, 0, 12), 0, 0), **(dict(canh_r=(0, 12 * nua(f, 0, 16), 0, 0), canh_l=(0, 5 * nua(f, 0, 16), 0, 0)) if kh else {}))
+    p = "TN_TayKhong_" if kh else "TN_"; d = lambda f: dict(hong=(0, -.035 * nua(f, 0, 12), 0), spine_03=(3 * nua(f, 0, 10), 0, 0), pelvis=(5 * nua(f, 0, 12), 0, 0), **(dict(canh_r=(0, 5 * nua(f, 0, 16), 0, 0), canh_l=(0, 3 * nua(f, 0, 16), 0, 0), ban_r=(-5 * nua(f, 0, 16), 0, 0)) if kh else {}))
     return chuyen(p + "DungDay", luc(don_[p + "Ngoi"], 0), luc(don_[p + "DungTho"], 0), 24, dict(hong=[(0, 0), (3, .08), (15, .97), (24, 1)], than=[(0, 0), (4, .05), (17, .98), (24, 1)], dau=[(0, 0), (4, .08), (16, 1)], tay_l=[(0, 0), (4, .06), (17, 1)], tay_r=[(0, 0), (5, .06), (18, 1)], luoi=[(0, 0), (5, .06), (19, 1)]),
         dict(r=(4, 14, .045, 58), l=(12, 20, .040, 18)), d, bat_dau=(p + "Ngoi", 0), ket_thuc=(p + "DungTho", 0))
 
@@ -155,7 +155,7 @@ def di(kh):
     n = 32; K = kenh_the(GOC_THE[kh]); K = {k: v for k, v in K.items() if k not in CHAN}; d = -1.50
     K.update(hong=v_(0, -.03, 0), pelvis=v_(2.0, 0, 2), spine_01=v_(.5, 0, 0), spine_03=v_(0, 0, 0), spine_05=v_(0, 0, 0), neck_01=v_(0, 0, 0), head=v_(0, 0, 0))
     T = dict(hong=((.026, 8), (0, 0, .010, 4), (0, 0)), pelvis=((0, 0, .9, 2), (3.0, 24), (-5.5, 0)), spine_01=((0, 0, .6, 3), (-1.6, 24), (3.2, 0)), spine_03=((0, 0, .7, 4), (-1.8, 25), (4.2, 1)), spine_05=((0, 0, .5, 5), (-.8, 26), (2.6, 1.5)), clavicle_l=((0, 0), (0, 0, -1.3, 7), (0, 0)), clavicle_r=((0, 0), (0, 0, 1.3, 7), (0, 0)))
-    if kh: T.update(canh_l=((-15, 1.5), (0, 0, 1.8, 9.5), (-2, 1), (-7, 3)), canh_r=((15, 1.5), (0, 0, 1.8, 9.5), (2, 1), (7, 3)), ban_l=((-4, 4), (4, 5), (0, 0)), ban_r=((4, 4), (-4, 5), (0, 0)), ngon_l=((0, 0),), ngon_r=((0, 0),)); K["canh_l"] = v_(-2, 24, 14, 24); K["canh_r"] = v_(-4, 25, 14, 23)
+    if kh: T.update(canh_l=((-9, 1.5), (0, 0, 1.6, 9.5), (-1.5, 1), (-3, 3)), canh_r=((9, 1.5), (0, 0, 1.6, 9.5), (1.5, 1), (3, 3)), ban_l=((-2, 4), (2, 5), (0, 0)), ban_r=((2, 4), (-2, 5), (0, 0)), ngon_l=((0, 0),), ngon_r=((0, 0),)); K["canh_l"] = v_(-12.5, 23, 10, 48); K["canh_r"] = v_(-12.7, 23.6, 11.8, 48); K["ban_l"], K["ban_r"] = K["ban_l"] + v_(-3, 0, 0), K["ban_r"] + v_(-6, 0, 0)          # khuyu luon gap tren 40 do va nam sau lung: tay dua ra sau van khong duoi thang
     else:          # kiem nang: tay phai danh it hon va tre hon than; khien giu ben hong
         K["tay_r"] = K["tay_r"] + v_(.012, -.020, .006); K["tay_l"] = K["tay_l"] + v_(-.012, -.020, .006); K["luoi"] = don(K["luoi"] + v_(-.46, .10, .03)); T.update(tay_r=((.004, 3), (-.046, 2.5, .006, 9), (.012, 3, .005, 8.5)), luoi=((.035, 5), (0, 0), (.055, 5, .020, 9)), tay_l=((-.004, 3), (.034, 2.5, .005, 8), (-.010, 3, .005, 8)), khien=((-3, 5, 1.2, 4), (0, 0), (2.5, 4)))
     D = dong(("TN_TayKhong_" if kh else "TN_") + "Di", n, _song(n, K, **T), True, dich=(0, d), pha=dict(trai_cham=(0, 1), phai_cham=(16, 17))); D["hong"] = [(f, (h[0], round(h[1] + d * f / n, 5), h[2])) for f, h in [(f, DD.cong(D["hong"], f)) for f in range(-1, n + 2)]]
@@ -178,7 +178,7 @@ def buoc_lap(n, d, nhac, dat, xy, yaw, cao, got):
 def di_ngoi(kh):
     """Di rinh 1.5 m/giay: nguoi giu thap, got chan tru nhac som vi goi gap sau. Trai cham dat khung 0, phai khung 14."""
     n, d = 28, -1.40; K = {k: v for k, v in kenh_the("khong_ngoi" if kh else "tn_ngoi").items() if k not in CHAN}; K["hong"] = K["hong"] + v_(0, -.115, .085); K["pelvis"] = v_(K["pelvis"][0], 0, 2); K["spine_05"] = K["spine_05"] * (1, 1, 0)
-    if kh: K["canh_r"], K["canh_l"] = K["canh_r"] + v_(0, 9, 0, 0), K["canh_l"] + v_(0, 5, 0, 0)          # chan buoc len ngang ban tay: tay de rong hon ra ngoai
+    if kh: K["canh_r"], K["canh_l"] = K["canh_r"] + v_(0, 1, 0, 0), K["canh_l"] + v_(0, 2, 0, 0); K["ban_r"] = K["ban_r"] + v_(-9, 0, 0)          # chan buoc len ngang ban tay: tay de rong hon ra ngoai
     else: K["tay_r"], K["khuyu_r"] = K["tay_r"] + v_(-.080, .050, .045), don(K["khuyu_r"] + v_(-.05, 0, 0))
     T = dict(hong=((.030, 7), (0, 0, .008, 4), (0, 0, .014, 8)), pelvis=((0, 0, 1.2, 2), (3.5, 21), (-6, 0)), spine_01=((0, 0), (-1.6, 21), (2.8, 0)), spine_03=((0, 0, 1.0, 4), (-1.6, 22), (4.0, 1)), spine_05=((0, 0, .8, 5), (-.5, 23), (2.6, 1.5)), clavicle_l=((0, 0), (0, 0, -1.2, 6), (0, 0)), clavicle_r=((0, 0), (0, 0, 1.2, 6), (0, 0)))
     if kh: T.update(canh_l=((-11, 1.5), (0, 0, 2, 8), (0, 0), (-5, 3)), canh_r=((11, 1.5), (0, 0, 2, 8), (0, 0), (5, 3)))
@@ -280,17 +280,35 @@ def chem_lan():
     D = dict(DD.DON["ChemLan"]); D.update(ten="TN_ChemLan", vo_dai=True, bat_dau=("TN_LanNe", D["bat_dau"][1])); return D
 
 
+def tay_dam(D, xoay_co=True):
+    """Tay khong di, chay, len xuong bac: than va canh tay giu nhip cu, hai ban tay thanh nam dam chuan (NAM_DAM). xoay_co: quay co tay de nam dam chi ra truoc nhu dang cam kiem (di cham); chay thi giu huong co tay cu."""
+    D = dict(D); Q = DD.goc_the(D["the"]); n = D["n"]
+    for s in "lr":
+        D["ngon_" + s] = [(0, NAM), (n, NAM)]
+        if not xoay_co: continue
+        k = 1 if s == "l" else -1; B = [(f, v_(DD.cong(D["ban_" + s], f)[0], -4 + .4 * (DD.cong(D["ban_" + s], f)[1] - 3), 0)) for f in range(-1, n + 2)]; d = 0.
+        for _ in range(5):
+            D["ban_" + s] = [(f, tr(b + v_(d, 0, 0))) for f, b in B]; T = [DD.the_o(Q, D, f)[1]["hand_" + s][0] @ TAY[s]["t"] for f in range(0, n, 3)]; d -= np.mean([math.degrees(math.atan2(-k * t[0], -t[1])) for t in T]) - 5
+    return D
+NAM = 10.97          # xem khung.ngon_tk
+
+
 NANG_VO = {"XuongBac": 27, "ChayXuongBac": 23, "TayKhong_XuongBac": 27, "TayKhong_ChayXuongBac": 23}          # do
 def xuong_bac(a):
     """Xuong cau thang nhu dong tac goc, chi nhac dau sau vo kiem dai len de khong cam vao bac thang phia sau."""
-    D = dict(DD.DON[a]); D.update(ten="TN_" + a, vo_nang=NANG_VO[a]); return D
+    D = dict(DD.DON[a]); D.update(ten="TN_" + a, vo_nang=NANG_VO[a]); return tay_dam(D, "Chay" not in a) if "TayKhong" in a else D
+
+
+def chay_dam(a):
+    """Chay, len cau thang tay khong: nhu dong tac goc, chi thay hai ban tay bang nam dam chuan."""
+    return tay_dam({**DD.DON[a], "ten": "TN_" + a}, "Chay" not in a)
 
 
 # ================================================================== danh sach, theo thu tu phai dung (cai sau can cai truoc)
 BO = [("TN_DungTho", lambda X: dung_tho(False)), ("TN_TayKhong_DungTho", lambda X: dung_tho(True)), ("TN_DoKhien", lambda X: do_khien()), ("TN_Ngoi", lambda X: ngoi(False)), ("TN_TayKhong_Ngoi", lambda X: ngoi(True)),
       ("TN_GioKhien", gio_khien), ("TN_HaKhien", ha_khien), ("TN_VeDungTho", ve_dung_tho), ("TN_NgoiXuong", lambda X: ngoi_xuong(False, X)), ("TN_DungDay", lambda X: dung_day(False, X)), ("TN_TayKhong_NgoiXuong", lambda X: ngoi_xuong(True, X)), ("TN_TayKhong_DungDay", lambda X: dung_day(True, X)),
       ("TN_Di", lambda X: di(False)), ("TN_TayKhong_Di", lambda X: di(True)), ("TN_NgoiDi", lambda X: di_ngoi(False)), ("TN_TayKhong_NgoiDi", lambda X: di_ngoi(True)), ("TN_DiToi", lambda X: di_toi()), ("TN_DiLui", lambda X: di_lui()), ("TN_DiTrai", lambda X: di_trai()), ("TN_DiPhai", lambda X: di_phai()),
-      ("TN_TrenKhong", lambda X: tren_khong()), ("TN_NhayLen", nhay_len), ("TN_TiepDat", tiep_dat), ("TN_LanNe", lambda X: lan(False)), ("TN_TayKhong_LanNe", lambda X: lan(True)), ("TN_ChemLan", lambda X: chem_lan())] + [("TN_" + a, lambda X, a=a: xuong_bac(a)) for a in ("XuongBac", "ChayXuongBac", "TayKhong_XuongBac", "TayKhong_ChayXuongBac")]
+      ("TN_TrenKhong", lambda X: tren_khong()), ("TN_NhayLen", nhay_len), ("TN_TiepDat", tiep_dat), ("TN_LanNe", lambda X: lan(False)), ("TN_TayKhong_LanNe", lambda X: lan(True)), ("TN_ChemLan", lambda X: chem_lan())] + [("TN_" + a, lambda X, a=a: xuong_bac(a)) for a in ("XuongBac", "ChayXuongBac", "TayKhong_XuongBac", "TayKhong_ChayXuongBac")] + [("TN_TayKhong_" + a, lambda X, a=a: chay_dam("TayKhong_" + a)) for a in ("LenBac", "ChayLenBac", "Chay", "ChayNhanh")]
 
 
 class Kho(dict):

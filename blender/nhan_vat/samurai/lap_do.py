@@ -89,12 +89,12 @@ def cho_deo(rig, W, D, lung=dict(cho=(.0, 1.22), nghieng=0., nga=.10, ho=.006, l
 
 # ------------------------------------------------------------------ file Blender de xem
 CANH_KIEM = [("dung tho", ["TN_DungTho"]), ("di bo", ["TN_Di"] * 4), ("chay", ["Chay"] * 4), ("gio khien, do, ha khien", ["TN_GioKhien", "TN_DoKhien", "TN_HaKhien"]), ("di trong the thu", ["TN_DiToi", "TN_DiToi"]), ("lui trong the thu", ["TN_DiLui", "TN_DiLui"]), ("ngoi xuong, ngoi, dung day", ["TN_NgoiXuong", "TN_Ngoi", "TN_DungDay"]), ("di rinh", ["TN_NgoiDi"] * 4), ("nhay", ["TN_NhayLen", "TN_TiepDat"]), ("chem nhe", ["DanhNhe1"]), ("trong kich", ["DanhManh"]), ("lan ne", ["LanNe"])]
-CANH_KHONG = [("dung tho", ["TN_TayKhong_DungTho"]), ("di bo", ["TN_TayKhong_Di"] * 4), ("chay", ["TayKhong_Chay"] * 4), ("ngoi xuong, ngoi, dung day", ["TN_TayKhong_NgoiXuong", "TN_TayKhong_Ngoi", "TN_TayKhong_DungDay"]), ("di rinh", ["TN_TayKhong_NgoiDi"] * 4), ("dam", ["TayKhong_Dam1"])]
+CANH_KHONG = [("dung tho", ["TN_TayKhong_DungTho"]), ("di bo", ["TN_TayKhong_Di"] * 4), ("chay", ["TN_TayKhong_Chay"] * 4), ("ngoi xuong, ngoi, dung day", ["TN_TayKhong_NgoiXuong", "TN_TayKhong_Ngoi", "TN_TayKhong_DungDay"]), ("di rinh", ["TN_TayKhong_NgoiDi"] * 4), ("dam", ["TayKhong_Dam1"])]
 
 
 def luu_xem(p, rig, objs, canh, an):
     import lap_rap as L, don_danh as DD
-    s = bpy.context.scene; K = []; L.TAI_CHO |= {"TN_Di", "TN_TayKhong_Di", "TN_NgoiDi", "TN_TayKhong_NgoiDi", "TN_DiToi", "TN_DiLui"}
+    s = bpy.context.scene; K = []; L.TAI_CHO |= {"TN_Di", "TN_TayKhong_Di", "TN_TayKhong_Chay", "TN_NgoiDi", "TN_TayKhong_NgoiDi", "TN_DiToi", "TN_DiLui"}
     for t in dict.fromkeys(x for _, M in canh for x in M): q = DD.don_da_tinh(t); L.dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], an)
     for t, M in canh: s.timeline_markers.new(t, frame=len(K)); print("CANH %-28s khung %4d" % (t, len(K))); K += L.noi_canh(DD, M)
     L.dong_tac(rig, "TrinhDien", K, an=an); s.render.fps = L.FPS; s.frame_start, s.frame_end = 0, len(K) - 1; rig["co_dong_tac"] = 1; rig.animation_data_create(); L.chon(rig, "TrinhDien"); s.frame_set(0); rig.hide_set(True); _light(); bpy.ops.wm.save_as_mainfile(filepath=p, compress=True); bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile(compress=True); print("LUU", p, os.path.getsize(p) // 1024, "KB,", sum(tris(o) for o in objs), "tam giac")
