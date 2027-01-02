@@ -36,6 +36,7 @@ SKIRT = {k: [V(*p) for p in q] for k, q in dict(       # vat ao: truoc / hong / 
 ROPE = [V(-.106, -.192, 1.085), V(-.110, -.212, .975), V(-.112, -.226, .860)]      # hai dau day thung buong truoc bung
 SCARF = [V(-.140, -.150, 1.420), V(-.150, -.190, 1.330), V(-.152, -.205, 1.235)]   # duoi khan xanh truoc nguc phai
 VO_KIEM = (V(.205, -.030, 1.035), V(.430, .210, .310))                              # vo kiem ben hong trai: mieng, mui
+VO_DAI = (V(.172, -.135, 1.075), V(0.365, 0.503, 0.384))                          # vo kiem dai cua bo TN_ (samurai): mieng, mui; hai ban lan ne TN_ tinh vo kiem theo so nay de khong cam xuong dat
 TUI = V(-.150, .185, 1.000)                                                          # tui da sau hong phai
 
 
@@ -196,6 +197,24 @@ THE["khong"] = dict(hong=(.012, .005, -.010), xoay=dict(pelvis=goc3(z=-3), spine
     canh=dict(r=(-4, 13, 12, 20), l=(0, 14, 14, 22)), ban=dict(r=(12, 6, 0), l=(14, 6, 0)), ngon=dict(r=.38, l=.36))
 
 
+# ================================================================== bo dong tac TN_ ("tu nhien"): tu the lay theo anh chup nguoi that dung, thu, ngoi. Dung chung cho moi nhan vat
+_K, _CAI = dict(r=NAM_KIEM, l=(58, 75, 45, 38)), goc3(x=-55.4, y=12.1, z=32.6)          # _CAI: ngon cai trai om quai khien
+_CO = dict(l=(.300, -.125, .082), r=(-.295, .100, .082)), dict(l=(.32, -1, 0), r=(-.50, -1, 0)), dict(l=goc3(z=22), r=goc3(z=-30))
+_CN = dict(l=(.190, -.195, .082), r=(-.215, .330, .190)), dict(l=(.25, -1, .6), r=(-.55, -1, -.5)), dict(l=goc3(z=12), r=goc3(z=-14) @ goc3(x=58))
+THE["tn_dung"] = dict(hong=(0, .005, -.046), xoay=dict(pelvis=goc3(x=1, z=-5), spine_01=goc3(x=2, z=2), spine_03=goc3(x=3, z=3), neck_01=goc3(x=2), head=goc3(x=2), clavicle_l=goc3(y=2), clavicle_r=goc3(y=-2), thumb_01_l=_CAI),          # dung tha long, kiem ha thap, hai chan dang rong
+    co_chan=_CO[0], goi=_CO[1], ban_chan=_CO[2], co_tay=dict(r=(-.392, -.055, .915), l=(.402, -.030, .905)), khuyu=dict(r=(-.55, 1, .1), l=(.6, 1, .1)), luoi=(-.20, -.94, -.25), khien=(1, -.30, .10), khien_u=(.10, .10, 1), nam=_K)
+THE["tn_thu"] = dict(hong=(.0, .040, -.185), xoay=dict(pelvis=goc3(x=7, z=-22), spine_01=goc3(x=9, z=4), spine_03=goc3(x=9, z=6), spine_05=goc3(x=5, z=3), neck_01=goc3(x=-8, z=5), head=goc3(x=-12, z=4), clavicle_l=goc3(y=-5, z=-10), thumb_01_l=_CAI),          # thu sau khien: chan trai truoc, khien dua thang ra, kiem ha ben hong
+    co_chan=dict(l=(.175, -.335, .082), r=(-.190, .375, .082)), goi=dict(l=(.22, -1, 0), r=(-.70, -1, 0)), ban_chan=dict(l=goc3(z=6), r=goc3(z=-52)),
+    co_tay=dict(r=(-0.387, -0.094, 0.828), l=(.090, -.455, 1.275)), khuyu=dict(r=(-0.15, 0.99, 0.01), l=(.75, .05, -1)), luoi=(-.50, -.80, -.31), khien=(.06, -1, .08), khien_u=(0, .06, 1), nam=_K)
+THE["tn_ngoi"] = dict(hong=(.0, .115, -.465), xoay=dict(pelvis=goc3(x=21, z=-10), spine_01=goc3(x=15, z=3), spine_03=goc3(x=17, z=4), spine_05=goc3(x=11, z=2), neck_01=goc3(x=-23), head=goc3(x=-31), thumb_01_l=_CAI),          # ngoi thap di rinh: ban chan trai phang, goi phai sat dat
+    co_chan=_CN[0], goi=_CN[1], ban_chan=_CN[2], co_tay=dict(r=(-0.371, -0.091, 0.381), l=(0.363, -0.244, 0.496)), khuyu=dict(r=(-0.18, 0.94, 0.3), l=(0.17, 0.98, 0.06)), luoi=(0.03, -0.99, 0.08), khien=(1, -.35, .15), khien_u=(0, .1, 1), nam=_K)
+# tay khong cua cung cac the do (ten bat dau bang "khong": tay theo goc khop canh, ban, ngon)
+THE["khong_tn"] = dict(hong=(0, .005, -.046), xoay=dict(pelvis=goc3(x=1, z=-4), spine_01=goc3(x=2, z=1), spine_03=goc3(x=4, z=2), spine_05=goc3(x=2), neck_01=goc3(x=3, z=1), head=goc3(x=-2)), co_chan=dict(l=(.290, -.130, .082), r=(-.290, .100, .082)), goi=_CO[1], ban_chan=_CO[2],
+    canh=dict(r=(-3, 29, 14, 19), l=(-1, 28, 14, 20)), ban=dict(r=(26, 10, 0), l=(26, 10, 0)), ngon=dict(r=.72, l=.70))
+THE["khong_ngoi"] = dict(hong=(.0, .115, -.465), xoay=dict(pelvis=goc3(x=21, z=-8), spine_01=goc3(x=15, z=2), spine_03=goc3(x=17, z=3), spine_05=goc3(x=11, z=2), neck_01=goc3(x=-23), head=goc3(x=-31)), co_chan=_CN[0], goi=_CN[1], ban_chan=_CN[2],
+    canh=dict(r=(26, 36, 14, 50), l=(26, 29, 14, 52)), ban=dict(r=(34, 14, 0), l=(34, 14, 0)), ngon=dict(r=.72, l=.72))
+
+
 # ================================================================== ghep danh sach xuong
 def _them():
     B = [("visor", "head", MU["ban_le"] * (0, 1, 1), V(0, -.130, 1.745)), ("sword_r", "hand_r", KIEM["nuom"], KIEM["mui"]), ("scabbard", "pelvis", *VO_KIEM)]
@@ -215,6 +234,10 @@ def _cuon(T):
     """Goc ngua cang tay trai (do) de truc nam cua ban tay trung truc quai khien; quai doi xung nen lay chieu xoay it hon."""
     G = giai({**T, "cuon": 0.}); R = G["lowerarm_l"][0]; f = R @ don(GOC["hand_l"] - GOC["lowerarm_l"]); a, b = (don(x - f * (x @ f)) for x in (R @ TAY["l"]["t"], G["shield_l"][0] @ TAY["l"]["t"])); g = math.degrees(math.atan2(cheo(a, b) @ f, a @ b)); return (g + 90) % 180 - 90
 THE["chien"]["cuon"] = _cuon(THE["chien"])
+def _cuon_khien(T):
+    """Goc ngua cang tay trai (do) dung bang luc giai() tu xoay cang tay cho mat khien quay ve T["khien"]: ghi san de hai tu the noi suy duoc voi nhau."""
+    A, B = (giai(x)["lowerarm_l"][0] for x in ({**T, "cuon": 0.}, T)); f = A @ don(GOC["hand_l"] - GOC["lowerarm_l"]); M = B @ A.T; return math.degrees(math.atan2(V(M[2, 1] - M[1, 2], M[0, 2] - M[2, 0], M[1, 0] - M[0, 1]) @ f, np.trace(M) - 1))
+for _t in ("tn_dung", "tn_thu", "tn_ngoi"): THE[_t]["cuon"] = _cuon_khien(THE[_t])
 
 
 def bones():

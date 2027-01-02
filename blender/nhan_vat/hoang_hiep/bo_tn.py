@@ -1,0 +1,310 @@
+"""Bo dong tac TN_ ("tu nhien"): dung, di, thu, ngoi rinh, nhay, ca luc cam kiem khien lan tay khong. Lay theo anh chup nguoi that; dung chung cho moi nhan vat tren bo xuong Manny.
+
+  python chay.py bo_tn.py                 -> sinh lai moi file don/tn_*.py
+  python chay.py bo_tn.py TN_Di TN_Ngoi   -> chi sinh lai may dong tac nay, kem bang so do (khop qua tam, tay lun vao than, chan truot)
+
+Muon chinh: tu the dung / thu / ngoi nam trong khung.py (THE["tn_dung"], ["tn_thu"], ["tn_ngoi"], ["khong_tn"], ["khong_ngoi"]); nhip va do manh cua tung dong tac nam trong cac ham ben duoi. KHONG sua tay cac file don/tn_*.py.
+Nhan vat nhin ve -Y, ben trai la +X, 30 khung / giay. Kenh (hong, pelvis, tay_r, canh_l...) xem dau file don_danh.py."""
+import sys, os, math
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import don_danh as DD
+from khung import *
+from buoc_di import buoc_chan, chan_goc, dat_co_chan, LD, LC
+GOC_THE = {False: "tn_dung", True: "khong_tn"}          # tay khong? -> the goc cua moi dong tac trong bo
+TAY_KIEM, TAY_KHONG = ("tay_l", "khuyu_l", "tay_r", "khuyu_r", "luoi", "khien", "cuon"), ("canh_l", "canh_r", "ban_l", "ban_r", "ngon_l", "ngon_r")
+CHAN = ("chan_l", "chan_r", "got_l", "got_r", "goi_l", "goi_r")
+v_ = lambda *a: np.array(a, float)
+tr = lambda a: tuple(round(float(x), 5) for x in np.atleast_1d(a))
+
+
+# ================================================================== gia tri kenh cua mot tu the
+def eu(R):
+    """Nguoc cua goc3."""
+    return np.degrees(v_(math.atan2(R[2, 1], R[2, 2]), math.asin(max(-1, min(1, -R[2, 0]))), math.atan2(R[1, 0], R[0, 0])))
+
+
+_KT = {}
+def kenh_the(ten):
+    """Tu the trong THE -> gia tri tung kenh, tinh so voi the goc cua bo (GOC_THE)."""
+    if ten in _KT: return dict(_KT[ten])
+    kh = DD.la_khong(ten); A, B = DD.goc_the(GOC_THE[kh]), DD.goc_the(ten); a, b = A["T"], B["T"]; I = np.eye(3); K = dict(hong=V(*b["hong"]) - V(*a["hong"]))
+    for x in DD.THAN: K[x] = eu(a["xoay"].get(x, I).T @ b["xoay"].get(x, I))
+    for s in "lr":
+        F = b["ban_chan"][s]; yaw = math.degrees(math.atan2(F[1, 0], F[0, 0])); h = math.degrees(math.atan2(F[2, 1], F[2, 2])); K["chan_" + s] = v_(*dat_co_chan(s, b["co_chan"][s], h, yaw)); K["got_" + s] = v_(h); K["goi_" + s] = don(b["goi"][s])
+    if kh:
+        for x in TAY_KHONG: K[x] = B[x]
+    else:
+        for x in ("tay_l", "tay_r", "khuyu_l", "khuyu_r", "luoi"): K[x] = B[x]
+        K["khien"] = eu(khung3(B["khien_u"], B["khien"]) @ khung3(A["khien_u"], A["khien"]).T); K["cuon"] = v_(b["cuon"])
+    _KT[ten] = K; return dict(K)
+
+
+def luc(D, f):
+    """Gia tri moi kenh cua dong tac D o khung f."""
+    K = kenh_the(D["the"]); return {**K, **{k: DD.cong(D[k], f) for k in K if k in D}}
+
+
+def dong(ten, n, gt, lap=False, **them):
+    """gt(f) -> dict kenh: ghi day tung khung."""
+    F = range(-1, n + 2) if lap else range(n + 1); K = {}
+    for f in F:
+        for k, x in gt(f).items(): K.setdefault(k, []).append((f, tr(x)))
+    return dict(ten=ten, n=n, the=GOC_THE["TayKhong" in ten], lap=lap, pha=them.pop("pha", {}), **{k: v if max(np.abs(np.subtract(a[1], v[0][1])).max() for a in v) > 1e-5 else [v[0], v[-1]] for k, v in K.items()}, **them)
+
+
+def cong_vao(K, **them):
+    K = dict(K)
+    for k, x in them.items():
+        if k in K: K[k] = K[k] + np.asarray(x, float)
+    return K
+
+
+C = lambda f, n, lan=1, dinh=0.: math.cos(2 * math.pi * lan * (f - dinh) / n)          # song lap: `lan` nhip moi vong, cao nhat o khung `dinh`
+
+
+# ================================================================== dung tho, ngoi, thu: tu the dung yen co nhip tho
+def nhip_tho(K, f, n, lan, tho=1., dua=1., kh=False, nhin=0.):
+    """Tho: nguc no ra, vai nhac nhe, tay theo sau mot chut; nguoi dua cham tu chan nay sang chan kia, hai ban chan dung yen."""
+    t = lambda tre=0: C(f, n, lan, n / lan * .42 + tre); d = lambda tre=0: dua * C(f, n, 1, n * .30 + tre)
+    K = cong_vao(K, hong=(.011 * d(), .003 * C(f, n, 1, n * .1) * dua, .0022 * t()), pelvis=(.3 * tho * t(2), -1.0 * d(3), .9 * d(6)), spine_01=(-.3 * tho * t(1), .8 * d(5), 0), spine_03=(-.9 * tho * t(2), .5 * d(7), .5 * d(9)), spine_05=(-1.1 * tho * t(4), 0, .4 * d(11)),
+        neck_01=(.8 * tho * t(7), -.3 * d(9), -.6 * d(8) + .35 * nhin), head=(1.1 * tho * t(9) + .6 * d(20), .3 * d(14), -.9 * d(10) + .65 * nhin), clavicle_l=(0, -1.5 * tho * t(3), 0), clavicle_r=(0, 1.5 * tho * t(4), 0))
+    if kh: return cong_vao(K, canh_l=(-1.2 * tho * t(5) + .8 * d(8), 1.0 * tho * t(6), .8 * d(10), 1.2 * t(8)), canh_r=(-1.2 * tho * t(6) - .8 * d(8), 1.0 * tho * t(7), -.8 * d(10), 1.2 * t(9)), ban_l=(1. * d(12), 1. * t(12), 0), ban_r=(-1. * d(12), 1. * t(13), 0), ngon_l=.02 * t(10), ngon_r=.02 * t(12))
+    return cong_vao(K, tay_r=(.002 * d(8), .004 * d(9) + .003 * tho * t(7), .004 * tho * t(6)), tay_l=(.002 * d(8), -.003 * d(9) + .003 * tho * t(6), .004 * tho * t(5)), luoi=(.008 * d(12), 0, -.020 * tho * t(6) + .006 * d(14)), khien=(.8 * t(9), 0, 1.0 * d(11)))
+
+
+NHIN_QUANH = [(0, 0), (30, 0), (48, 9), (76, 8), (96, 0), (122, 0), (136, -6), (152, -5), (168, 0), (180, 0)]          # dung: lau lau liec sang trai, sang phai
+def dung_tho(kh): K = kenh_the(GOC_THE[kh]); return dong(("TN_TayKhong_" if kh else "TN_") + "DungTho", 180, lambda f: nhip_tho(K, f, 180, 2, 1., 1., kh, float(DD.cong(NHIN_QUANH, f % 180)[0])), True, dich=(0, 0))
+def ngoi(kh): K = kenh_the("khong_ngoi" if kh else "tn_ngoi"); return dong(("TN_TayKhong_" if kh else "TN_") + "Ngoi", 120, lambda f: nhip_tho(K, f, 120, 2, .9, .55, kh), True, dich=(0, 0))
+def do_khien(): K = kenh_the("tn_thu"); return dong("TN_DoKhien", 120, lambda f: nhip_tho(K, f, 120, 2, .8, .5), True, dich=(0, 0))
+
+
+# ================================================================== chuyen tu the: gio khien, ha khien, ngoi xuong, dung day
+NHOM = {**{k: "than" for k in DD.THAN[:4]}, "neck_01": "dau", "head": "dau", "clavicle_l": "tay_l", "clavicle_r": "tay_r", "hong": "hong"}
+def nhom(k): return NHOM.get(k) or ("luoi" if k == "luoi" else "tay_" + ("r" if k.endswith("_r") else "l"))
+
+
+def chuyen(ten, A, B, n, nhip, buoc, them=None, **kw):
+    """Tu kenh A sang kenh B trong n khung. nhip[nhom] = [(khung, phan da di)] cho hong, than, dau, tay_l, tay_r, luoi; buoc[chan] = (khung nhac, khung dat, do cao, got luc nhac). them(f) -> dict cong them."""
+    def gt(f):
+        K = {}
+        for k in A:
+            if k in CHAN: continue
+            w = float(DD.cong(nhip[nhom(k)], f)[0]); x = A[k] + (B[k] - A[k]) * w; K[k] = don(x) if k in ("khuyu_l", "khuyu_r", "luoi") else x
+        for s in "lr":
+            a, b, cao, got = buoc[s]; u = min(1., max(0., (f - a) / (b - a))); w = DD.muot(u); p = A["chan_" + s] + (B["chan_" + s] - A["chan_" + s]) * w; p[2] += cao * math.sin(math.pi * u ** .9) if 0 < u < 1 else 0.; g0, g1 = float(A["got_" + s][0]), float(B["got_" + s][0])
+            K["chan_" + s] = p; K["got_" + s] = v_(float(DD.cong([(max(0, a - 3), g0), (a + .22 * (b - a), max(g0, got)), (a + .75 * (b - a), g1 * .8 - 4 * (got > 0)), (b, g1)], f)[0])); K["goi_" + s] = don(A["goi_" + s] + (B["goi_" + s] - A["goi_" + s]) * DD.muot((f - a + 2) / (b - a + 2)))
+        return cong_vao(K, **(them(f) if them else {}))
+    return dong(ten, n, gt, **kw)
+
+
+nua = lambda f, a, b: math.sin(math.pi * min(1., max(0., (f - a) / (b - a)))) ** 2          # mot nhip len roi xuong trong khoang a..b
+def gio_khien(don_):
+    return chuyen("TN_GioKhien", luc(don_["TN_DungTho"], 0), luc(don_["TN_DoKhien"], 0), 15, dict(hong=[(0, 0), (2, .04), (9, 1.04), (15, 1)], than=[(0, 0), (1, .03), (9, 1.02), (15, 1)], dau=[(0, 0), (10, 1)], tay_l=[(0, 0), (2, .07), (8.5, 1.02), (13, 1)], tay_r=[(0, 0), (2, .03), (11, 1)], luoi=[(0, 0), (3, .05), (12, 1)]),
+        dict(l=(0, 7, .045, 14), r=(5, 13, .035, 22)), ket_thuc=("TN_DoKhien", 0))
+
+
+def ha_khien(don_):
+    return chuyen("TN_HaKhien", luc(don_["TN_DoKhien"], 0), luc(don_["TN_DungTho"], 0), 22, dict(hong=[(0, 0), (3, .08), (14, .98), (22, 1)], than=[(0, 0), (3, .08), (15, 1)], dau=[(0, 0), (13, 1)], tay_l=[(0, 0), (4, .08), (16, 1.01), (22, 1)], tay_r=[(0, 0), (4, .08), (17, 1)], luoi=[(0, 0), (5, .08), (18, 1)]),
+        dict(r=(2, 11, .040, 24), l=(9, 18, .040, 18)), bat_dau=("TN_DoKhien", 0), ket_thuc=("TN_DungTho", 0))
+
+
+def ve_dung_tho(don_):
+    """Het danh: tu the chien dau (THE["chien"]) tha long ve dung tho, moi chan nhac mot lan."""
+    return chuyen("TN_VeDungTho", kenh_the("chien"), luc(don_["TN_DungTho"], 0), 36, dict(hong=[(0, 0), (5, .06), (26, .98), (36, 1)], than=[(0, 0), (4, .05), (24, 1)], dau=[(0, 0), (4, .08), (20, 1)], tay_l=[(0, 0), (5, .05), (24, 1)], tay_r=[(0, 0), (4, .04), (25, 1)], luoi=[(0, 0), (4, .04), (26, 1)]),
+        dict(l=(3, 15, .050, 18), r=(17, 29, .050, 26)), ket_thuc=("TN_DungTho", 0))
+
+
+def ngoi_xuong(kh, don_):
+    p = "TN_TayKhong_" if kh else "TN_"; d = lambda f: dict(hong=(0, 0, -.030 * nua(f, 9, 18)), spine_03=(4 * nua(f, 2, 11), 0, 0), pelvis=(5 * nua(f, 1, 11), 0, 0), **(dict(canh_r=(0, 15 * nua(f, 4, 19), 0, 0), canh_l=(0, 6 * nua(f, 4, 19), 0, 0)) if kh else {}))
+    return chuyen(p + "NgoiXuong", luc(don_[p + "DungTho"], 0), luc(don_[p + "Ngoi"], 0), 19, dict(hong=[(0, 0), (2, .05), (12, 1), (19, 1)], than=[(0, 0), (1.5, .08), (10, 1.0), (19, 1)], dau=[(0, 0), (2, .05), (12, 1)], tay_l=[(0, 0), (3, .06), (14, 1)], tay_r=[(0, 0), (4, .06), (15, 1)], luoi=[(0, 0), (1.5, .08), (11.5, 1)]),          # mui kiem nhac truoc khi nguoi ha xuong, khoi quet san
+        dict(l=(1, 9, .050, 16), r=(3, 12, .030, 40)), d, ket_thuc=(p + "Ngoi", 0))
+
+
+def dung_day(kh, don_):
+    p = "TN_TayKhong_" if kh else "TN_"; d = lambda f: dict(hong=(0, -.035 * nua(f, 0, 12), 0), spine_03=(3 * nua(f, 0, 10), 0, 0), pelvis=(5 * nua(f, 0, 12), 0, 0), **(dict(canh_r=(0, 12 * nua(f, 0, 16), 0, 0), canh_l=(0, 5 * nua(f, 0, 16), 0, 0)) if kh else {}))
+    return chuyen(p + "DungDay", luc(don_[p + "Ngoi"], 0), luc(don_[p + "DungTho"], 0), 24, dict(hong=[(0, 0), (3, .08), (15, .97), (24, 1)], than=[(0, 0), (4, .05), (17, .98), (24, 1)], dau=[(0, 0), (4, .08), (16, 1)], tay_l=[(0, 0), (4, .06), (17, 1)], tay_r=[(0, 0), (5, .06), (18, 1)], luoi=[(0, 0), (5, .06), (19, 1)]),
+        dict(r=(4, 14, .045, 58), l=(12, 20, .040, 18)), d, bat_dau=(p + "Ngoi", 0), ket_thuc=(p + "DungTho", 0))
+
+
+# ================================================================== di bo: dang nguoi khoe, chan dang, tay de xa nguoi, danh it
+def _song(n, K, **truc):
+    """truc[kenh] = ((bien do 1 nhip, khung dinh, bien do 2 nhip, khung dinh), ...) tung truc, cong vao K[kenh]."""
+    def gt(f):
+        R = dict(K)
+        for k, T in truc.items(): R[k] = R[k] + v_(*[sum(t[i] * C(f, n, i // 2 + 1, t[i + 1]) for i in range(0, len(t), 2)) for t in T])
+        return R
+    return gt
+
+
+def mat_nhin(D, ngang=0., len_=0.):
+    """Co va dau bu lai than lac: mat nhin thang toi truoc (do: sang trai +, ngua len +)."""
+    Q = DD.goc_the(D["the"]); N, H = [], []; n = D["n"]; ng = ngang if callable(ngang) else lambda f: ngang; le = len_ if callable(len_) else lambda f: len_; F = range(-1, n + 2) if D["lap"] else range(n + 1); E = {k: v for k, v in D.items() if k not in ("_ban_tay", "luoi", "cam")}
+    for f in F:
+        a, h = np.array(DD.cong(D["neck_01"], f), float), np.array(DD.cong(D["head"], f), float); g = f % n if D["lap"] else f
+        for _ in range(6): R = DD.the_o(Q, {**E, "neck_01": [(f, a)], "head": [(f, h)]}, g)[1]["head"][0]; fw = R @ V(0, -1, 0); e = (ng(g) - math.degrees(math.atan2(fw[0], -fw[1])), le(g) - math.degrees(math.asin(fw[2])), math.degrees(math.asin(max(-1, min(1, (R @ V(1, 0, 0))[2]))))); a = a + v_(-.4 * e[1], .3 * e[2], .4 * e[0]); h = h + v_(-.6 * e[1], .5 * e[2], .6 * e[0])
+        N.append((f, tr(a))); H.append((f, tr(h)))
+    return {**D, "neck_01": N, "head": H}
+
+
+DUI = [(0, 27), (.1, 23.5), (.2, 14), (.3, 4), (.4, -6.5), (.5, -14.5), (.56, -15.5), (.62, -11), (.7, 4), (.8, 21), (.88, 29), (.95, 28.5)]
+GOI = [(0, 9), (.08, 19), (.15, 23.5), (.25, 18), (.4, 11), (.5, 16), (.62, 41), (.72, 62), (.8, 53), (.9, 22), (.96, 10)]
+BAN = [(0, -17), (.05, -7), (.09, 0), (.28, 0), (.40, 6), (.5, 20), (.61, 61), (.7, 54), (.78, 28), (.88, -2), (.95, -16)]
+def di(kh):
+    """Di bo 1.4 m/giay, 2 buoc moi vong: chan trai cham dat o khung 0, chan phai o khung 16. Cung nhip voi bo di, chay cu nen hoa duoc vao nhau."""
+    n = 32; K = kenh_the(GOC_THE[kh]); K = {k: v for k, v in K.items() if k not in CHAN}; d = -1.50
+    K.update(hong=v_(0, -.03, 0), pelvis=v_(2.0, 0, 2), spine_01=v_(.5, 0, 0), spine_03=v_(0, 0, 0), spine_05=v_(0, 0, 0), neck_01=v_(0, 0, 0), head=v_(0, 0, 0))
+    T = dict(hong=((.026, 8), (0, 0, .010, 4), (0, 0)), pelvis=((0, 0, .9, 2), (3.0, 24), (-5.5, 0)), spine_01=((0, 0, .6, 3), (-1.6, 24), (3.2, 0)), spine_03=((0, 0, .7, 4), (-1.8, 25), (4.2, 1)), spine_05=((0, 0, .5, 5), (-.8, 26), (2.6, 1.5)), clavicle_l=((0, 0), (0, 0, -1.3, 7), (0, 0)), clavicle_r=((0, 0), (0, 0, 1.3, 7), (0, 0)))
+    if kh: T.update(canh_l=((-15, 1.5), (0, 0, 1.8, 9.5), (-2, 1), (-7, 3)), canh_r=((15, 1.5), (0, 0, 1.8, 9.5), (2, 1), (7, 3)), ban_l=((-4, 4), (4, 5), (0, 0)), ban_r=((4, 4), (-4, 5), (0, 0)), ngon_l=((0, 0),), ngon_r=((0, 0),)); K["canh_l"] = v_(-2, 24, 14, 24); K["canh_r"] = v_(-4, 25, 14, 23)
+    else:          # kiem nang: tay phai danh it hon va tre hon than; khien giu ben hong
+        K["tay_r"] = K["tay_r"] + v_(.012, -.020, .006); K["tay_l"] = K["tay_l"] + v_(-.012, -.020, .006); K["luoi"] = don(K["luoi"] + v_(-.46, .10, .03)); T.update(tay_r=((.004, 3), (-.046, 2.5, .006, 9), (.012, 3, .005, 8.5)), luoi=((.035, 5), (0, 0), (.055, 5, .020, 9)), tay_l=((-.004, 3), (.034, 2.5, .005, 8), (-.010, 3, .005, 8)), khien=((-3, 5, 1.2, 4), (0, 0), (2.5, 4)))
+    D = dong(("TN_TayKhong_" if kh else "TN_") + "Di", n, _song(n, K, **T), True, dich=(0, d), pha=dict(trai_cham=(0, 1), phai_cham=(16, 17))); D["hong"] = [(f, (h[0], round(h[1] + d * f / n, 5), h[2])) for f, h in [(f, DD.cong(D["hong"], f)) for f in range(-1, n + 2)]]
+    cu = DD.goc_the; DD.goc_the = lambda the="chien": cu(D["the"]) if the == "khong" else cu(the)          # buoc_chan tinh theo the goc cua dong tac nay
+    try: buoc_chan(D, DUI, GOI, BAN, .590, ngang=dict(l=.120, r=-.120), yaw=dict(l=13, r=-15), nhin=dict(l=(.20, -1, 0), r=(-.24, -1, 0)), nhac=.022, hong_z=lambda f: .018 - .019 * math.cos(4 * math.pi * (f - 1) / n), in_=False)
+    finally: DD.goc_the = cu
+    return mat_nhin(D, 0., 0.)
+
+
+# ================================================================== buoc lap dat tay: di rinh (ngoi), di trong the thu
+def buoc_lap(n, d, nhac, dat, xy, yaw, cao, got):
+    """Ban chan dung im tai xy tu khung `dat` (vong truoc) toi khung `nhac`, roi vung toi xy + d, cham dat o khung `dat`. got = [(khung tinh tu luc cham dat, do)]. -> (khoa chan, khoa got)."""
+    A, B = [], []; w = dat - nhac; g = [(f + k * n, h) for k in (-1, 0, 1) for f, h in got]
+    for i in range(-2, 2 * n + 3):
+        f = i / 2; k = math.floor((f - dat) / n) + 1; u = min(1., max(0., (f - (dat + k * n - w)) / w)); v = DD.muot(u) + k; h = cao * math.sin(math.pi * u ** .85) ** (1 + .4 * u) if 0 < u < 1 else 0.; f = int(f) if f == int(f) else f
+        A.append((f, (round(xy[0] + d[0] * v, 4), round(xy[1] + d[1] * v, 4), round(h, 4), yaw))); B.append((f, round(float(DD.cong(g, (f - dat) % n)[0]), 2)))
+    return A, B
+
+
+def di_ngoi(kh):
+    """Di rinh 1.5 m/giay: nguoi giu thap, got chan tru nhac som vi goi gap sau. Trai cham dat khung 0, phai khung 14."""
+    n, d = 28, -1.40; K = {k: v for k, v in kenh_the("khong_ngoi" if kh else "tn_ngoi").items() if k not in CHAN}; K["hong"] = K["hong"] + v_(0, -.115, .085); K["pelvis"] = v_(K["pelvis"][0], 0, 2); K["spine_05"] = K["spine_05"] * (1, 1, 0)
+    if kh: K["canh_r"], K["canh_l"] = K["canh_r"] + v_(0, 9, 0, 0), K["canh_l"] + v_(0, 5, 0, 0)          # chan buoc len ngang ban tay: tay de rong hon ra ngoai
+    else: K["tay_r"], K["khuyu_r"] = K["tay_r"] + v_(-.080, .050, .045), don(K["khuyu_r"] + v_(-.05, 0, 0))
+    T = dict(hong=((.030, 7), (0, 0, .008, 4), (0, 0, .014, 8)), pelvis=((0, 0, 1.2, 2), (3.5, 21), (-6, 0)), spine_01=((0, 0), (-1.6, 21), (2.8, 0)), spine_03=((0, 0, 1.0, 4), (-1.6, 22), (4.0, 1)), spine_05=((0, 0, .8, 5), (-.5, 23), (2.6, 1.5)), clavicle_l=((0, 0), (0, 0, -1.2, 6), (0, 0)), clavicle_r=((0, 0), (0, 0, 1.2, 6), (0, 0)))
+    if kh: T.update(canh_l=((-11, 1.5), (0, 0, 2, 8), (0, 0), (-5, 3)), canh_r=((11, 1.5), (0, 0, 2, 8), (0, 0), (5, 3)))
+    else: T.update(tay_r=((.004, 3), (-.030, 2.5, .005, 8), (.010, 3, .006, 7)), luoi=((.03, 4), (0, 0), (.045, 4, .020, 8)), tay_l=((-.004, 3), (.026, 2.5, .005, 7), (-.008, 3, .005, 7)), khien=((-2, 5, 1.2, 3), (0, 0), (2, 4)))
+    D = dong(("TN_TayKhong_" if kh else "TN_") + "NgoiDi", n, _song(n, K, **T), True, dich=(0, d), pha=dict(trai_cham=(0, 1), phai_cham=(14, 15))); D["hong"] = [(f, (h[0], round(h[1] + d * f / n, 5), h[2])) for f, h in [(f, DD.cong(D["hong"], f)) for f in range(-1, n + 2)]]
+    G = [(0, -9), (1.5, -3), (3, 0), (4, 1), (7, 17), (10, 33), (13.5, 48), (16.5, 60), (18.5, 60), (21.5, 36), (24.5, 6), (27, -9)]
+    D["chan_l"], D["got_l"] = buoc_lap(n, (0, d), 16.2, 28, (.135, -.385), 9, .075, G); D["chan_r"], D["got_r"] = buoc_lap(n, (0, d), 2.2, 14, (-.135, -.385 - d / 2), -11, .075, G)
+    D["goi_l"] = [(0, (.34, -1, .1)), (n, (.34, -1, .1))]; D["goi_r"] = [(0, (-.38, -1, .1)), (n, (-.38, -1, .1))]
+    return mat_nhin(D, 0., -3.)
+
+
+def di_thu(ten, d, n, nhip, xy, cao, got, hong, than):
+    """Di trong the thu sau khien. nhip[chan] = (khung nhac, khung dat); xy[chan] = cho chan dung luc dau vong; hong, than = bien do lac."""
+    K = {k: v for k, v in kenh_the("tn_thu").items() if k not in ("chan_l", "chan_r", "got_l", "got_r")}; K["hong"] = K["hong"] + v_(*hong[3:])
+    T = dict(hong=(hong[0], hong[1], hong[2]), pelvis=than[0], spine_01=than[1], spine_03=than[2], clavicle_l=((0, 0), (0, 0, -1.0, 4), (0, 0)), clavicle_r=((0, 0), (0, 0, 1.2, 4), (0, 0)), tay_r=((.004, 22), (.010, 22), (0, 0, .008, 11)), luoi=((.02, 24), (0, 0), (.035, 24, .02, 6)), tay_l=((.004, 22), (-.006, 22), (0, 0, .007, 11)), khien=((0, 0, 1.4, 7), (1, 26), (1.2, 24)))
+    D = dong(ten, n, _song(n, K, **T), True, dich=d, pha={("trai" if s == "l" else "phai"): nhip[s] for s in "lr"}); D["hong"] = [(f, (round(h[0] + d[0] * f / n, 5), round(h[1] + d[1] * f / n, 5), h[2])) for f, h in [(f, DD.cong(D["hong"], f)) for f in range(-1, n + 2)]]
+    for s, yaw in (("l", 6), ("r", -46)): D["chan_" + s], D["got_" + s] = buoc_lap(n, d, *nhip[s], xy[s], yaw, cao, got[s])
+    return mat_nhin(D, 0., -2.)
+
+
+GT = [(0, -11), (1.5, -6), (3.5, 0), (13, 0), (16.5, 8), (19.5, 24), (21.5, 34), (24, 22), (28, 1), (31, -10)]
+GL = [(0, 10), (1.8, 5), (4, 0), (15, 0), (17, -6), (19, -9), (22, 2), (27, 15), (31, 14)]          # lui: mui chan cham truoc, got ha sau
+GN = [(0, 3), (2, 0), (12, 0), (14.5, 9), (17, 15), (20, 9), (23, 4)]          # buoc ngang: nhac ban chan gan nhu phang
+def di_toi(): return di_thu("TN_DiToi", (0, -1.05), 34, dict(r=(2, 15), l=(19, 32)), dict(l=(.165, -.250), r=(-.185, .300)), .050, dict(l=GT, r=GT), ((.030, 9), (0, 0, .006, 1), (0, 0, .013, 9), 0, 0, .012), (((0, 0, .9, 2), (2.7, 26), (5.0, 17)), ((0, 0), (-1.5, 26), (-2.8, 18)), ((0, 0, .8, 3), (-1, 27), (-2.4, 19))))
+def di_lui(): return di_thu("TN_DiLui", (0, .97), 34, dict(l=(2, 15), r=(19, 32)), dict(l=(.165, -.335), r=(-.185, .215)), .046, dict(l=GL, r=GL), ((-.030, 9), (0, 0, .006, 1), (0, 0, .013, 9), 0, 0, .012), (((0, 0, .9, 2), (-2.7, 26), (4.0, 17)), ((0, 0), (1.5, 26), (-2.2, 18)), ((0, 0, .8, 3), (1, 27), (-1.9, 19))))
+def di_trai(): return di_thu("TN_DiTrai", (.70, 0), 26, dict(l=(1, 12), r=(13, 24)), dict(l=(.155, -.290), r=(-.190, .330)), .045, dict(l=GN, r=GN), ((-.030, 7), (.008, 7), (0, 0, .012, 6), 0, 0, .006), (((0, 0, .6, 2), (-2.6, 7), (1.6, 7)), ((0, 0), (1.5, 8), (-1, 8)), ((0, 0, .6, 3), (1, 9), (-.7, 9))))
+def di_phai(): return di_thu("TN_DiPhai", (-.70, 0), 26, dict(r=(1, 12), l=(13, 24)), dict(l=(.190, -.290), r=(-.155, .330)), .045, dict(l=GN, r=GN), ((.030, 7), (.008, 7), (0, 0, .012, 6), 0, 0, .006), (((0, 0, .6, 2), (2.6, 7), (-1.6, 7)), ((0, 0), (-1.5, 8), (1, 8)), ((0, 0, .6, 3), (-1, 9), (.7, 9))))
+
+
+# ================================================================== nhay
+def kiem(canh, goc, van):
+    """Goc khop tay phai (dua, dang, xoay, khuyu), goc luoi voi cang tay, van cang tay (+ ngua) -> tay_r, khuyu_r, luoi (truc nguc)."""
+    c, k, u = canh_fk("r", canh); f = don(c - u * LU); e = don(-u + f * (u @ f)); g, v = math.radians(goc), math.radians(van); return dict(tay_r=c, khuyu_r=k, luoi=f * math.cos(g) + (e * math.cos(v) + cheo(f, e) * math.sin(v)) * math.sin(g))
+
+
+def khien_tay(canh, xoay_, cuon): c, k, _ = canh_fk("l", canh); return dict(tay_l=c, khuyu_l=k, khien=v_(*xoay_), cuon=v_(cuon))
+def tron_khoa(M, f):
+    """M = [(khung, dict kenh)] -> gia tri kenh o khung f, moi kenh mot duong cong."""
+    K = {}
+    for k in {x for _, d in M for x in d}: K[k] = DD.cong([(a, tr(d[k])) for a, d in M if k in d], f)
+    return K
+
+
+BAT = 8          # khung roi dat cua TN_NhayLen: trong game dong tac dien tu khung nay
+def _roi(f, n=30):
+    """Dang roi: hai chan duoi xuong tim dat, tay kiem dang ngang, khien mo ra giu thang bang."""
+    c = lambda b, d, l=1: b * C(f, n, l, d); K = dict(hong=v_(0, -.015, .070 + c(.006, 8)), pelvis=v_(5 + c(1.2, 6), c(1.4, 12), -2 + c(1.5, 20)), spine_01=v_(3 + c(1, 10), c(-.8, 14), 1), spine_03=v_(4 + c(1.2, 12), c(-.6, 16), 1 + c(-1, 20)), spine_05=v_(2 + c(1, 14), 0, 1), neck_01=v_(1, 0, 0), head=v_(2, 0, 0), clavicle_l=v_(0, -9 + c(-1.5, 9), 0), clavicle_r=v_(0, 13 + c(1.5, 7), 0))
+    K.update(kiem((-4 + c(6, 19), 68 + c(6, 24), -8, 30 + c(7, 28)), 50, 30)); K.update(khien_tay((12 + c(5, 4), 50 + c(5, 10), -8, 62 + c(6, 14)), (-8 + c(3, 6), -20 + c(3, 12), 12), -34.)); return K
+def _chan_roi(D, f, n=30):
+    c = lambda b, d: b * C(f, n, 1, d); r = {}
+    for s, K in (("l", (22 + c(4, 10), 30 + c(6, 12), 24 + c(4, 14), 13, 16)), ("r", (4 + c(4, 25), 36 + c(6, 27), 34 + c(4, 29), 14, -28))): p, g = chan_goc(D, s, f, *K); r["chan_" + s], r["got_" + s] = v_(*p), v_(g)
+    return r
+
+
+def tren_khong():
+    n = 30; D = dong("TN_TrenKhong", n, _roi, True, dich=(0, 0), roi=7.); F = [(f, _chan_roi(D, f % n)) for f in range(-1, n + 2)]
+    for k in ("chan_l", "chan_r", "got_l", "got_r"): D[k] = [(f, tr(x[k])) for f, x in F]
+    for s in "lr": D["goi_" + s] = [(0, tr(don(THE["tn_dung"]["goi"][s]))), (n, tr(don(THE["tn_dung"]["goi"][s])))]
+    return mat_nhin(D, 0., -12.)
+
+
+def nhay_len(don_):
+    """Nhun, bat len (khung 8), co hai goi: goi trai cao hon; tay kiem vung ngang ra, khien mo; duoi chan dan cho tiep dat."""
+    n = 38; A = luc(don_["TN_DungTho"], 0); E = luc(don_["TN_TrenKhong"], 0); tay = lambda K: {k: K[k] for k in TAY_KIEM}; than = lambda h, p, a, b, c, cl=0., cr=0.: dict(hong=v_(*h), pelvis=v_(*p), spine_01=v_(*a), spine_03=v_(*b), spine_05=v_(*c), clavicle_l=v_(0, -cl, 0), clavicle_r=v_(0, cr, 0))
+    M = [(0, {k: A[k] for k in (*DD.THAN[:4], "hong", "clavicle_l", "clavicle_r")} | tay(A)), (4, than((0, .025, -.170), (14, 0, -2), (8, 0, 0), (8, 0, 0), (4, 0, 0)) | kiem((-10, 30, 2, 52), 58, 46) | khien_tay((-12, 30, 0, 44), (0, 0, 0), -14.)), (BAT, than((0, -.030, .075), (3, 0, 0), (-1, 0, 0), (-1, 0, 0), (-1, 0, 0), 5, 6) | kiem((6, 46, -2, 48), 52, 32) | khien_tay((18, 38, -6, 66), (-6, -8, 4), -24.)),
+         (15, than((0, -.045, .165), (-4, 1, 4), (1, 0, 0), (1, 0, 1), (0, 0, 1), 8, 13) | kiem((2, 72, -6, 40), 54, 26) | khien_tay((24, 46, -8, 78), (-10, -16, 8), -32.)), (22, than((0, -.040, .150), (-1, 1, 3), (3, 0, 0), (4, 0, 0), (2, 0, 1), 9, 14) | kiem((-2, 74, -8, 32), 52, 28) | khien_tay((20, 49, -8, 74), (-9, -19, 10), -34.)), (n, {k: E[k] for k in (*DD.THAN[:4], "hong", "clavicle_l", "clavicle_r")} | tay(E))]
+    D = dong("TN_NhayLen", n, lambda f: tron_khoa(M, f) | dict(neck_01=v_(0, 0, 0), head=v_(0, 0, 0)), ket_thuc=("TN_TrenKhong", 0), cao=DD.cao_nhay(BAT, n, 4.9), pha=dict(lay_da=(0, BAT), bay=(BAT, n)))
+    K = {s: [(0, (tr(A["chan_" + s]), float(A["got_" + s][0]))), (BAT - 3.5, (tr(A["chan_" + s]), 10.)), (BAT, (tr(A["chan_" + s]), 52.))] for s in "lr"}
+    for s, H in (("l", [(10.5, 30, 34, 60, 12, 18), (13.5, 58, 74, 52, 10, 16), (17.5, 72, 92, 42, 8, 15), (22, 64, 80, 34, 9, 15), (28, 40, 50, 28, 12, 16)]), ("r", [(10.5, -6, 26, 68, 14, -28), (13.5, 16, 62, 68, 12, -24), (17.5, 40, 92, 62, 10, -20), (22, 38, 88, 54, 11, -22), (28, 18, 58, 42, 13, -26)])): K[s] += [(f, chan_goc(D, s, f, *g)) for f, *g in H] + [(n, (tr(E["chan_" + s]), float(E["got_" + s][0])))]
+    for s in "lr": D["chan_" + s] = [(f, tr(v[0])) for f, v in K[s]]; D["got_" + s] = [(f, round(float(v[1]), 3)) for f, v in K[s]]; D["goi_" + s] = [(0, tr(A["goi_" + s])), (n, tr(A["goi_" + s]))]
+    return mat_nhin(D, 0., lambda f: float(DD.cong([(0, 0), (4, -4), (BAT, 2), (18, -6), (n, -12)], f)[0]))
+
+
+def tiep_dat(don_):
+    """Cham dat bang uc ban chan, nhun sau xuong (nhu dang ngoi), hai tay mo ra giu thang bang roi dung len ve tha long."""
+    n = 30; A = luc(don_["TN_TrenKhong"], 0); B = luc(don_["TN_DungTho"], 0); tay = lambda K: {k: K[k] for k in TAY_KIEM}; than = lambda h, p, a, b, c, cl=0., cr=0.: dict(hong=v_(*h), pelvis=v_(*p), spine_01=v_(*a), spine_03=v_(*b), spine_05=v_(*c), clavicle_l=v_(0, -cl, 0), clavicle_r=v_(0, cr, 0)); G = (*DD.THAN[:4], "hong", "clavicle_l", "clavicle_r")
+    M = [(0, {k: A[k] for k in G} | tay(A)), (2.5, than((0, .030, -.110), (11, 0, -2), (7, 0, 0), (7, 0, 0), (4, 0, 0), 9, 13) | kiem((6, 60, -6, 34), 52, 32) | khien_tay((16, 50, -6, 58), (-8, -16, 10), -32.)), (6.5, than((0, .085, -.325), (17, 0, -3), (10, 0, 1), (12, 0, 1), (7, 0, 0), 4, 5) | kiem((26, 42, 4, 26), 60, 34) | khien_tay((30, 44, 2, 34), (-4, -8, 6), -28.)),
+         (9.5, than((0, .085, -.320), (17, 0, -3), (10, 0, 1), (12, 0, 1), (7, 0, 0), 2, 3) | kiem((28, 36, 8, 28), 60, 34) | khien_tay((32, 38, 6, 34), (-2, -4, 4), -24.)), (18, than((0, .030, -.090), (8, 0, -1), (5, 0, 0), (5, 0, 0), (2, 0, 0)) | kiem((10, 30, 8, 36), 48, 36) | khien_tay((12, 30, 4, 32), (0, 0, 0), -14.)), (26, {k: B[k] for k in G} | tay(B)), (n, {k: B[k] for k in G} | tay(B))]
+    D = dong("TN_TiepDat", n, lambda f: tron_khoa(M, f) | dict(neck_01=v_(0, 0, 0), head=v_(0, 0, 0)), bat_dau=("TN_TrenKhong", 0), ket_thuc=("TN_DungTho", 0), bot=12, pha=dict(cham=(0, 1), nhun=(1, 8), dung=(8, n)))
+    for s, c in (("l", 1.1), ("r", .8)):          # voi ban chan ra cho dat ngay tren khong, khong quet san
+        a, b = A["chan_" + s], B["chan_" + s]; u = .75; g = a * (1 - u) + b * u; g[2] = a[2] * (1 - u) + .016; D["chan_" + s] = [(0, tr(a)), (round(c * .55, 3), tr(g)), (c, tr(b)), (n, tr(b))]; D["got_" + s] = [(0, tr(A["got_" + s])), (c, 20.), (c + 2, 3.), (c + 3.2, 0.), (n, 0.)]; D["goi_" + s] = [(0, tr(A["goi_" + s])), (n, tr(B["goi_" + s]))]
+    return mat_nhin(D, 0., lambda f: float(DD.cong([(0, -12), (6, -8), (16, -4), (n, 0)], f)[0]))
+
+
+def lan(kh):
+    """Lan ne dung chung, rieng vo kiem tinh theo vo dai (khung.VO_DAI) de khong cam xuong dat; ban co kiem nhac tay kiem len mot chut vi luoi dai hon."""
+    a = "TayKhong_LanNe" if kh else "LanNe"; D = dict(DD.DON[a]); D.update(ten="TN_" + a, vo_dai=True)
+    if not kh:
+        Q = DD.goc_the(); K = []
+        for f, p in D["tay_r"]:
+            w = DD.muot((f - 5) / 3.5) * (1 - DD.muot((f - 12) / 4)) if p is not None else 0; K.append((f, p if w < 1e-4 else tuple(round(float(x), 5) for x in np.asarray(p) + DD.the_o(Q, DD.DON[a], f)[1]["spine_05"][0].T @ v_(0, 0, NHAC_LAN * w))))
+        D["tay_r"] = K
+    return D
+NHAC_LAN = .080          # m
+
+
+def chem_lan():
+    """Chem ngay khi lan xong, nhu ChemLan nhung vo kiem tinh theo vo dai va noi tu khung 21 cua TN_LanNe, de vo khong giat khi noi don."""
+    D = dict(DD.DON["ChemLan"]); D.update(ten="TN_ChemLan", vo_dai=True, bat_dau=("TN_LanNe", D["bat_dau"][1])); return D
+
+
+NANG_VO = {"XuongBac": 27, "ChayXuongBac": 23, "TayKhong_XuongBac": 27, "TayKhong_ChayXuongBac": 23}          # do
+def xuong_bac(a):
+    """Xuong cau thang nhu dong tac goc, chi nhac dau sau vo kiem dai len de khong cam vao bac thang phia sau."""
+    D = dict(DD.DON[a]); D.update(ten="TN_" + a, vo_nang=NANG_VO[a]); return D
+
+
+# ================================================================== danh sach, theo thu tu phai dung (cai sau can cai truoc)
+BO = [("TN_DungTho", lambda X: dung_tho(False)), ("TN_TayKhong_DungTho", lambda X: dung_tho(True)), ("TN_DoKhien", lambda X: do_khien()), ("TN_Ngoi", lambda X: ngoi(False)), ("TN_TayKhong_Ngoi", lambda X: ngoi(True)),
+      ("TN_GioKhien", gio_khien), ("TN_HaKhien", ha_khien), ("TN_VeDungTho", ve_dung_tho), ("TN_NgoiXuong", lambda X: ngoi_xuong(False, X)), ("TN_DungDay", lambda X: dung_day(False, X)), ("TN_TayKhong_NgoiXuong", lambda X: ngoi_xuong(True, X)), ("TN_TayKhong_DungDay", lambda X: dung_day(True, X)),
+      ("TN_Di", lambda X: di(False)), ("TN_TayKhong_Di", lambda X: di(True)), ("TN_NgoiDi", lambda X: di_ngoi(False)), ("TN_TayKhong_NgoiDi", lambda X: di_ngoi(True)), ("TN_DiToi", lambda X: di_toi()), ("TN_DiLui", lambda X: di_lui()), ("TN_DiTrai", lambda X: di_trai()), ("TN_DiPhai", lambda X: di_phai()),
+      ("TN_TrenKhong", lambda X: tren_khong()), ("TN_NhayLen", nhay_len), ("TN_TiepDat", tiep_dat), ("TN_LanNe", lambda X: lan(False)), ("TN_TayKhong_LanNe", lambda X: lan(True)), ("TN_ChemLan", lambda X: chem_lan())] + [("TN_" + a, lambda X, a=a: xuong_bac(a)) for a in ("XuongBac", "ChayXuongBac", "TayKhong_XuongBac", "TayKhong_ChayXuongBac")]
+
+
+class Kho(dict):
+    def __missing__(s, t): s[t] = dict(BO)[t](s); return s[t]
+
+
+def tap_tin(ten):
+    import re
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", "_", ten).lower()
+
+
+if __name__ == "__main__":
+    import thiet_ke_don as TK, runpy
+    A = [a for a in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]) if a[:3] == "TN_"]; X = Kho(); d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "don")
+    for t in A or [t for t, _ in BO]: TK.ghi(X[t], os.path.join(d, tap_tin(t) + ".py"), "May sinh tu bo_tn.py, khong sua tay. Muon chinh: sua bo_tn.py roi chay: python chay.py bo_tn.py " + t)
+    DD.DON.__init__(); [DD.DON.pop(t, None) for t in list(DD.DON.keys())]
+    for t in A: print("=====", t); D = DD.DON[t]; G = DD.rieng(D); DD.kiem(D, G); (None if DD.la_khong(D.get("the")) else DD.canh_bao(D, G, DD.goc_the(D.get("the", "chien"))))          # chua tinh vai cho nhanh

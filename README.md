@@ -153,7 +153,7 @@ python chay.py bo_phan/lung.py xep
 
 ## Nhân vật: Hoang Hiệp
 
-Hiệp sĩ lang thang (The Vagrant Knight): cao 1,86 m tới đỉnh mũ, khoảng 111.000 tam giác. Dùng **đúng bộ xương của nhân vật đang điều khiển trong game** (Manny), thêm xương cho áo choàng, vạt áo, dây thừng, khăn, kính mũ, kiếm, khiên và vỏ kiếm. Đang là nhân vật điều khiển trong project Unreal, xem mục **Nhân vật** trong README bên đó.
+Hiệp sĩ lang thang (The Vagrant Knight): cao 1,86 m tới đỉnh mũ, khoảng 111.000 tam giác. Dùng **đúng bộ xương của nhân vật đang điều khiển trong game** (Manny), thêm xương cho áo choàng, vạt áo, dây thừng, khăn, kính mũ, kiếm, khiên và vỏ kiếm. Có trong project Unreal, xem mục **Nhân vật** trong README bên đó.
 
 ![Hoang Hiệp đặt cạnh bản thiết kế](blender/nhan_vat/hoang_hiep/anh/hh_chien.png)
 
@@ -353,9 +353,72 @@ python chay.py xuat_unreal.py
 python chay.py xuat_unreal.py --dong DanhManh
 ```
 
+## Người mặc định
+
+Một người đàn ông chưa mặc đồ, chỉ có quần lót. **Mọi nhân vật sau này là người này mặc thêm đồ.** Nằm trong `blender/nhan_vat/nguoi_mac_dinh`, khoảng 40.000 tam giác, dùng bộ xương Manny.
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `nguoi_mac_dinh.blend` | Người hoàn chỉnh, nhấn `Space` để xem động tác tay không |
+| `than.py` | Da, mắt, lông mày, quần lót. Da chia 8 vùng vật liệu `MB_da_...`, đồ che vùng nào thì ẩn vùng đó |
+| `toc.py` | Tóc buộc sau gáy, là một món rời nên đổi kiểu khác được |
+| `nan_than.py`, `mau_than.npz` | Dáng người và khuôn mặt: sửa các số trong `DANG`, `DANG_MAT` |
+
+Hình người, da và mắt làm từ dữ liệu của **MakeHuman**, giấy phép CC0: dùng trong game bán được, không bắt buộc ghi nguồn. Bốn ảnh gốc cần dùng đã nằm sẵn trong `nguon/`. Chỉ khi muốn nặn lại dáng người bằng `nan_than.py` mới phải tải gói MakeHuman về, rồi đặt hai biến môi trường `MH_DULIEU`, `MH_GOI_DA` trỏ tới thư mục đã giải nén.
+
+## Nhân vật: Samurai
+
+Người mặc định cộng bốn món đồ, cầm katana và khiên tròn. Khoảng 80.000 tam giác. Nằm trong `blender/nhan_vat/samurai`.
+
+| Trong thư mục đó | Nội dung |
+| --- | --- |
+| `samurai.blend` | Nhân vật hoàn chỉnh. Nhấn `Space` để xem lần lượt đứng, đi, chạy, thủ, ngồi, nhảy, chém. Tên từng cảnh ghi trên thanh thời gian |
+| `bo_phan/` | Code dựng từng phần: `mu` (mũ), `khan` (khăn che mặt), `giap` (giáp ngực, đai), `sode` (tấm che vai), `tay`, `vat` (tà giáp), `chan` (quần, ống chân, dép), `vu_khi` (katana, vỏ, khiên), `lamen` (các lá giáp buộc dây, dùng chung) |
+| `khung.py` | Số đo từng món đồ và màu (`SAM`, `KATANA`, `KHIEN_TRON`, `MAU`) |
+| `om_nguoi.py` | Các hàm may đồ ôm vừa người mặc định |
+| `lap_do.py` | Ghép đồ lên người, lưu file Blender, xuất cho Unreal |
+
+Sửa một món thì chạy lại đúng phần đó rồi ghép lại. Lệnh ghép **ghi đè** `samurai.blend`:
+
+```powershell
+python chay.py bo_phan/mu.py
+python chay.py lap_do.py samurai
+```
+
+Xuất cho Unreal, rồi nhập bằng `Scripts/do_mac.py` bên project Unreal:
+
+```powershell
+python chay.py lap_do.py --xuat
+```
+
+### Nhân vật mới
+
+1. Chép thư mục `samurai` thành thư mục mới, cạnh `nguoi_mac_dinh`.
+2. Sửa hoặc viết lại các file trong `bo_phan/`. Mỗi món đo theo người mặc định bằng các hàm trong `om_nguoi.py`, nên không phải dựng lại người.
+3. Ở đầu `lap_do.py`: `MON` là các món đồ, `VU_KHI` là vũ khí, `DA_CHE` là các vùng da bị che.
+4. Xuất, thêm tên nhân vật vào bảng `BO` trong `do_mac.py` và bảng `NHAN_VAT` trong `dieu_khien.py` bên project Unreal, rồi chạy hai script đó.
+
+Động tác không phải làm lại: nhân vật nào trên bộ xương này cũng diễn được hết.
+
+### Bộ dáng theo ảnh chụp
+
+30 động tác tên bắt đầu bằng `TN_`: đứng, đi, giơ khiên và đi quanh khi thủ, ngồi rình và đi khi ngồi, nhảy và tiếp đất, lăn né, chém sau khi lăn, xuống cầu thang. Trừ nhóm khiên, nhóm nhảy và chém sau khi lăn, động tác nào cũng có bản tay không. Samurai và người mặc định đang dùng bộ này. Đánh và chạy vẫn dùng động tác cũ. Lăn né, chém sau khi lăn và xuống cầu thang giữ nguyên cách cũ, chỉ sửa vỏ kiếm: vỏ của samurai dài hơn nên tính lại để không cắm xuống đất hay vào bậc thang (số đo `VO_DAI` trong `khung.py`).
+
+| Muốn chỉnh | Sửa ở đâu (trong `hoang_hiep`) |
+| --- | --- |
+| Dáng đứng, thủ, ngồi | `khung.py`: `THE["tn_dung"]`, `THE["tn_thu"]`, `THE["tn_ngoi"]`, tay không là `khong_tn`, `khong_ngoi` |
+| Nhịp bước, độ nhún, tay vung | Các hàm trong `bo_tn.py` |
+
+```powershell
+python chay.py bo_tn.py
+python chay.py xuat_unreal.py --dong TN_Di
+```
+
+Lệnh đầu tính lại cả bộ. Đừng sửa tay các file `don/tn_*.py` vì lệnh này ghi đè lên chúng.
+
 ## Bộ động tác dùng chung
 
-Cả 80 động tác ở trên nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 80 động tác của Hoang Hiệp và 30 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 

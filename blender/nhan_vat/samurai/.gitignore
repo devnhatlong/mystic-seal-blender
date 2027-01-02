@@ -1,0 +1,5 @@
+# Anh thu khi dang lam
+anh/_*.png
+*.blend1
+# FBX cho Unreal: tao lai bang "python chay.py xuat_unreal.py" va them --dong
+fbx/

@@ -20,8 +20,10 @@ Cac khoa tuy chon (dong tac di chuyen, khien, lan, nga):
   theo_hong : [(khung, (trai, phai))] 0..1, muc ban chan di theo hong thay vi mat dat; chan_h_l, chan_h_r : [(khung, (x, y, z, gap mui chan))] vi tri co chan tinh tu khop hong theo truc hong.
   goi_l, goi_r     : [(khung, (x, y, z))] huong dau goi, truc the gioi (truc hong khi theo_hong = 1).
   tua_san   : [(khung, 0..1)] 1 = may tu dat do cao hong sao cho phan thap nhat cua than (dau, vai, lung, hong, goi, ban chan) vua cham san (lan, nga, nam); dung kem theo_hong va dat = True.
+  cuon      : [(khung, do)] goc ngua cang tay trai om quai khien (khong khai = cua the goc).
   khien_tay : [(khung, 0..1)] 1 = khien gan cung cang tay nhu that (dung khi tay khien di chuyen nhieu), 0 = khien giu huong theo nguc + `khien`.
   cao       : [(khung, met)] do cao ca nguoi bay len (nhay, roi). Chi dung de vai bay dung va de xem thu; KHONG ghi vao dong tac, vi trong Unreal nhan vat tu bay len theo luc nhay. roi = so met roi trong mot vong lap.
+  the       : the goc cua dong tac, ten trong THE: "chien" (mac dinh), "tn_dung", "tn_thu", "tn_ngoi", hoac tay khong "khong", "khong_tn", "khong_ngoi". Bo dong tac TN_* sinh tu bo_tn.py.
   khong_ve  : True = dong tac ket thuc o tu the khac (vd nam chet), khong tro ve the goc; dat bot=0.
 Dong tac TAY KHONG (the="khong", dung chung cho moi nhan vat): bat dau va ket thuc o THE["khong"]; khong dung tay_*, khuyu_*, luoi, khien, xoan, canh. Thay vao do:
   canh_l, canh_r   : (dua ra truoc + / ra sau -, dang ngang, xoay cang tay vao trong, gap khuyu) do theo truc nguc: canh tay nhu nguoi that, xuong vai tu nhac theo.
@@ -73,19 +75,20 @@ def cong(K, f):
 muot = lambda u: (lambda u: u * u * (3 - 2 * u))(min(1., max(0., u)))
 THAN = ("pelvis", "spine_01", "spine_03", "spine_05", "neck_01", "head", "clavicle_l", "clavicle_r")
 _c = L.day_du("chien")
+la_khong = lambda the: (the or "chien")[:5] == "khong"          # the tay khong: "khong" (TayKhong_*), "khong_tn", "khong_ngoi" (TN_TayKhong_*)
 
 
-def goc_khong():
+def goc_khong(the="khong"):
     """The dung tay khong: goc cua moi dong tac TayKhong_*."""
-    T = {"vat": 1., "cuon": 0., **THE["khong"]}; Q = dict(the="khong", T=T)
+    T = {"vat": 1., "cuon": 0., **THE[the]}; Q = dict(the=the, T=T)
     for s in "lr": Q["canh_" + s], Q["ban_" + s], Q["ngon_" + s] = (np.atleast_1d(np.array(T[k][s], float)) for k in ("canh", "ban", "ngon"))
     Q["G"] = the_o(Q, {}, 0.)[1]; Q["R"] = Q["G"]["spine_05"][0]; return Q
 
 
 def goc_the(the="chien"):
-    """The chien dau o khung 0 va cac so do cua no theo truc nguc. the = "khong": the dung tay khong."""
-    if the == "khong": return goc_khong()
-    T = L.chien(_c, 0.); G = giai(T); R = G["spine_05"][0]; Q = dict(T=T, G=G, R=R)
+    """The chien dau o khung 0 va cac so do cua no theo truc nguc. the = "khong...": the dung tay khong; ten khac trong THE (tn_dung, tn_thu, tn_ngoi): lay dung tu the do."""
+    if la_khong(the): return goc_khong(the)
+    T = L.chien(_c, 0.) if the == "chien" else L.day_du(the); G = giai(T); R = G["spine_05"][0]; Q = dict(T=T, G=G, R=R)
     for s in "lr": Q["tay_" + s] = R.T @ (G["hand_" + s][1] - G["upperarm_" + s][1]); Q["khuyu_" + s] = R.T @ don(T["khuyu"][s])
     Q["luoi"] = R.T @ don(T["luoi"]); Q["khien"], Q["khien_u"] = R.T @ don(T["khien"]), R.T @ don(T["khien_u"]); Q["xoan0"] = xoan_tay(G)[0]; Q["khien_ct"] = G["lowerarm_l"][0].T @ G["shield_l"][0]; return Q
 
@@ -189,10 +192,11 @@ def the_o(Q, D, f, them_xoan=0.):
         z = -min((g[b][1] + g[b][0] @ d)[2] - r for b, d, r in THAN_TRON) * w; T["hong"] = T["hong"] + (0, 0, z); k = cong(D["theo_hong"], f) if "theo_hong" in D else (0, 0)
         for i, s in enumerate("lr"): T["co_chan"][s] = T["co_chan"][s] + V(0, 0, z * k[i])
         A["hong"] = T["hong"]; g = giai(A)
-    if Q.get("the") == "khong": return tay_khong(Q, D, f, T, A)
+    if la_khong(Q.get("the")): return tay_khong(Q, D, f, T, A)
     R5 = g["spine_05"][0]
     gt = lambda k: cong(_du(D[k], Q[k]), f) if k in D else Q[k]
     T["co_tay"] = {s: g["upperarm_" + s][1] + R5 @ gt("tay_" + s) for s in "lr"}; T["khuyu"] = {s: R5 @ don(gt("khuyu_" + s)) for s in "lr"}; T["luoi"] = R5 @ don(gt("luoi"))
+    if "cuon" in D: T["cuon"] = float(cong(D["cuon"], f)[0])
     K = R5 @ goc3(*cong(D["khien"], f)) if "khien" in D else R5; T["khien"], T["khien_u"] = K @ Q["khien"], K @ Q["khien_u"]
     if "_ban_tay" in D: q = cong(D["_ban_tay"], f); T["ban_tay_r"] = R5 @ _tu_q(q) @ xoay(KIEM["huong"], them_xoan)
     elif "xoan" in D: T["tay"] = dict(r=xoay(KIEM["huong"], float(cong(D["xoan"], f)[0])))
@@ -468,9 +472,9 @@ cong_nguc = lambda u: NGUC[1] * math.sqrt(max(.05, 1 - (u / NGUC[0]) ** 2))
 SAN = dict(skirt=.03, rope=.02, scarf=.02)          # vai cach san it nhat (m)
 
 
-def vo_kiem(ra, the="chien", dat=True, doc=None):
-    """Vo kiem treo o day lung: khi nguoi lan, nga, ngoi thi mui vo nam tren san, tua ngoai dui va ru theo trong luc; lech toi da 55 do so voi cho treo, tru khi san day len. dat = False: chi nang mui vo khoi san, con lai giu nguyen."""
-    u0 = CUOI["scabbard"] - GOC["scabbard"]; L_ = np.linalg.norm(u0); u0 = u0 / L_; O = np.array([G["scabbard"][1] for G in ra]); W = np.array([G["scabbard"][0] @ u0 for G in ra]); U = W.copy(); DOT = [(a, b, t) for a, b in (("thigh_l", "calf_l"), ("calf_l", "foot_l")) for t in (.45, .7, 1.)]
+def vo_kiem(ra, the="chien", dat=True, doc=None, mui=None, dau=None):
+    """Vo kiem treo o day lung: khi nguoi lan, nga, ngoi thi mui vo nam tren san, tua ngoai dui va ru theo trong luc; lech toi da 55 do so voi cho treo, tru khi san day len. dat = False: chi nang mui vo khoi san, con lai giu nguyen. mui = mui vo o tu the goc, khi nhan vat deo vo khac Hoang Hiep; dau = huong vo o khung 0 khi noi tiep don truoc."""
+    u0 = (CUOI["scabbard"] if mui is None else mui) - GOC["scabbard"]; L_ = np.linalg.norm(u0); u0 = u0 / L_; O = np.array([G["scabbard"][1] for G in ra]); W = np.array([G["scabbard"][0] @ u0 for G in ra]); U = W.copy(); DOT = [(a, b, t) for a, b in (("thigh_l", "calf_l"), ("calf_l", "foot_l")) for t in (.45, .7, 1.)]
     gan = lambda G, u, a, b, t: (lambda x, a, d: x - (a + d * min(1, max(0, (x - a) @ d / (d @ d)))))(G["scabbard"][1] + u * L_ * t, G[a][1], G[b][1] - G[a][1])
     Q = goc_the(the)["G"]; HO = [min(.135, .97 * np.linalg.norm(gan(Q, Q["scabbard"][0] @ u0, *q))) for q in DOT]          # khe ho toi chan: khong lon hon luc dung thu the
     def ep(i, u):
@@ -488,8 +492,16 @@ def vo_kiem(ra, the="chien", dat=True, doc=None):
     if not dat and (O[:, 2] + W[:, 2] * L_).min() > .02 and not (doc and ((O + W * L_) @ doc[0]).min() < doc[1] + .02): return
     for i in range(len(ra)): w = muot((.80 + W[i][2]) / .7) if dat else 0; U[i] = ep(i, don(W[i] + V(0, 0, -1) * 1.1 * w))          # dang treo xuoi thi giu nguyen
     k = np.hanning(2 * 3 * NUA + 3)[1:-1]; k /= k.sum(); m = len(k) // 2; U = W + np.stack([np.convolve(np.pad(U[:, j] - W[:, j], m, "edge"), k, "valid") for j in range(3)], 1)
+    if mui is not None:          # vo dai: luc lung cham san no quet ngang dan tu truoc ra sau, khong lat ben trong mot khung hinh
+        san = .035; TR = np.array([G["pelvis"][0] @ V(1, 0, 0) for G in ra]); t0, t1 = U[0].copy() if dau is None else dau, U[-1].copy(); z = (san - O[:, 2]) / L_
+        def ngoai(U):          # luon o ben ngoai dui trai, khong vat ngang qua nguoi, khong duoi san
+            U = U + TR * np.maximum(0, .22 - (U * TR).sum(1))[:, None]; U /= np.linalg.norm(U, axis=1)[:, None]; c = np.clip(np.maximum(U[:, 2], z), -.999, .999); h = U[:, :2] / np.maximum(1e-6, np.linalg.norm(U[:, :2], axis=1))[:, None]; return np.concatenate([h * np.sqrt(1 - c * c)[:, None], c[:, None]], 1)
+        for _ in range(4): U = ngoai(U)
+        D0 = U.copy()
+        for _ in range(600):
+            V2 = U.copy(); V2[1:-1] = .5 * (U[:-2] + U[2:]); U = ngoai(.9975 * V2 + .0025 * D0); U[0], U[-1] = t0, t1
     for i, G in enumerate(ra):
-        u = ep(i, don(U[i])); t = cheo(W[i], u); g = math.degrees(math.atan2(np.linalg.norm(t), W[i] @ u))
+        u = ep(i, don(U[i])) if mui is None else don(U[i]); t = cheo(W[i], u); g = math.degrees(math.atan2(np.linalg.norm(t), W[i] @ u))
         if g > .01: G["scabbard"] = (xoay(t, g) @ G["scabbard"][0], G["scabbard"][1])
 
 
@@ -691,7 +703,13 @@ def _tinh(D):
         z0 = do_cao(D, 0.); Z = [do_cao(D, i / NUA) for i in range(len(Gs))]; roi = D.get("bat_dau") and DON[D["bat_dau"][0]].get("roi"); v = 0.
         if len_cao(D): z0 += TREN; Z = [z + TREN for z in Z]          # leo tren cao: khong co san cho vai cham
         if roi: E = DON[D["bat_dau"][0]]; v = roi / (E["n"] * NUA); tr = [nhac(G, v * (len(tr) - i)) for i, G in enumerate(tr)]          # dang roi thi cham dat: doan truoc o tren cao dan xuong
-        Gs = [nhac(G, -z) for G, z in zip(vai([nhac(G, z0) for G in tr] + [nhac(G, z) for G, z in zip(Gs, Z)], D.get("bot", 14), dat, the)[len(tr):], Z)]
+        tho_ = Gs; Gs = [nhac(G, -z) for G, z in zip(vai([nhac(G, z0) for G in tr] + [nhac(G, z) for G, z in zip(Gs, Z)], D.get("bot", 14), dat, the)[len(tr):], Z)]
+        if D.get("vo_dai"):          # bo TN_: tinh lai vo kiem theo vo dai cua samurai
+            for G, H in zip(Gs, tho_): G["scabbard"] = H["scabbard"]
+            b = D.get("bat_dau"); b = don_da_tinh(b[0])["G"][b[1]]["scabbard"][0] @ don(VO_DAI[1] - GOC["scabbard"]) if b and DON[b[0]].get("vo_dai") else None; vo_kiem(Gs, the, True, None, VO_DAI[1], b)
+    if D.get("vo_nang"):          # nhac dau sau cua vo kiem len mot goc co dinh (do) suot dong tac: vo dai xuong cau thang khong cam vao bac phia sau
+        k = VO_DAI[1] - GOC["scabbard"]
+        for G in Gs: R, o = G["scabbard"]; u = don(R @ k); G["scabbard"] = (xoay(don(cheo(u, V(0, 0, 1))), D["vo_nang"]) @ R, o)
     return [Gs[i * NUA] for i in range(n + 1)], Gs, m
 
 
@@ -700,7 +718,7 @@ def kiem(D, Gs=None):
     """In tung khung: toc do mui kiem, lech canh luoi, goc luoi - cang tay, gap khuyu, van co tay, chan truot, goi duoi."""
     Gs = Gs or tinh(D)[1]; Q = goc_the(D.get("the", "chien"))
     if "guong" in D: return khop_cuoi(D, Gs, Q)
-    if D.get("the") == "khong": kiem_khong(D, Gs, Q); canh_bao(D, Gs, Q); return khop_cuoi(D, Gs, Q)
+    if la_khong(D.get("the")): kiem_khong(D, Gs, Q); canh_bao(D, Gs, Q); return khop_cuoi(D, Gs, Q)
     W, giua, canh = tren_kiem, GIUA, CANH; N = lambda a, b: math.degrees(math.acos(max(-1, min(1, don(a) @ don(b)))))
     print("khung | mui kiem m/s | lech canh | luoi-cang tay | khuyu | van cang tay | gap co tay | long ban tay (x y z) | nguc xoay | lat co tay do/khung | chan truot mm l r | goi l r | mui kiem (x y z)")
     ra = []; H = lambda G: G["lowerarm_r"][0].T @ G["hand_r"][0]
