@@ -199,7 +199,7 @@ def cac_dong_tac(rig):
     m, c = day_du("mau"), day_du("chien"); a, b = NHIP["DungTho"], NHIP["ChienDau"]; D, D2, NGHI = 36, NHIP["VeDungTho"], 14
     A, B = dung("DungTho"), dung("ChienDau"); K = A[:-1] + [giai(chan_di(tho(m, k / a % 1), chien(c, (k - D) / b % 1), k / D)) for k in range(D)] + B[:-1]; nhan = [("dung tho", 0), ("vao the", a), ("chien dau", a + D)]
     dong_tac(rig, "DungTho", A); dong_tac(rig, "ChienDau", B); [dong_tac(rig, t, dung(t)) for t in ("VeDungTho", "GioKhienDung")]
-    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.la_khong(DD.DON[t].get("the")) and not DD.DON[t].get("cam") and "giao" not in DD.DON[t]); NHIP[t] = q["n"]
+    for t in DD.DON: q = DD.don_da_tinh(t); dong_tac(rig, t, [DD.doi(G, g) for G, g in zip(q["G"], q["goc"])], q["goc"], DD.la_khong(DD.DON[t].get("the")) and not DD.DON[t].get("cam") and not ("giao" in DD.DON[t] or DD.DON[t].get("katana"))); NHIP[t] = q["n"]
     co = lambda M: all(isinstance(x, int) or (x if isinstance(x, str) else x[0]) in DD.DON.f for x in M); AN = [False] * len(K)
     for ten, M in CANH:
         if co(M): nhan.append((ten, len(K))); K += noi_canh(DD, M) + B[1:NGHI]          # xong mot canh thi ve cho cu, sang canh sau

@@ -172,6 +172,7 @@ def tay_khong(Q, D, f, T, A):
         T["co_tay"][s] = p; T["khuyu"][s] = R5 @ don(k); T["ban"][s] = gt("ban_" + s); T["nam"][s] = ngon_tk(s, gt("ngon_" + s)[0])
     if D.get("cam"): cam_kiem_khien(D, f, T, R5)
     if "giao" in D: v = cong(D["giao"], f); T["truot"], T["lan"] = GIAO["tam"] - v[0], v[1]; T["nam"] = dict(r=NAM_GIAO["r"], l=pha_nam(T["nam"]["l"], NAM_GIAO["l"], W["l"]))          # cam giao: xem bo_giao.py
+    if D.get("katana"): T["katana"] = True; T["nam"] = dict(r=NAM_KATANA["r"], l=pha_nam(T["nam"]["l"], NAM_KATANA["l"], W["l"]))          # katana hai tay: xem bo_katana.py
     if any(W[s] > 0 and "long_" + s in D for s in "lr"):
         G = giai(T)
         for s in "lr":

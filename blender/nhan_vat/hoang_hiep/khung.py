@@ -156,6 +156,10 @@ NAM_GIAO = dict(index=(33.1, 58.7, 44.5, 2.0), middle=(52.4, 48.4, 38.2, 2.5), r
 NAM_GIAO = dict(r=NAM_GIAO, l={k: v if k == "khum" else tuple(x * y for x, y in zip(v, (1, -1, -1, 1, 1) if k == "thumb" else (1, 1, 1, -1))) for k, v in NAM_GIAO.items()})
 GIAO = dict(dai=2.30, tam=1.05, luoi=.33, day=.005)          # giao dai (m): ca cay, diem can bang tinh tu chuoi (mo hinh dat diem nay vao long ban tay phai), luoi thep
 
+NAM_KATANA = dict(index=(26.5, 71.2, 45.6, 2), middle=(58.3, 54.4, 39.1, 2.5), ring=(80.6, 30.5, 50.9, -1), pinky=(95, 17.2, 25.9, -6.4), thumb=(6, 60.4, 15.4, 3.1, 57.2), khum=0.)          # om can katana bau duc 30 x 24 mm nam cheo 30 do trong long ban tay, du nam ngon ke ca ngon ut
+NAM_KATANA = dict(r=NAM_KATANA, l={k: v if k == "khum" else tuple(x * y for x, y in zip(v, (1, -1, -1, 1, 1) if k == "thumb" else (1, 1, 1, -1))) for k, v in NAM_KATANA.items()})
+KATANA2 = dict(huong=V(0.19613, -0.96972, -0.14553), canh=V(-0.76753, -0.05945, -0.63825), tam=V(-0.48591, -0.19501, 0.98622), trai=-.140)          # katana cam HAI TAY, trong he cua ban tay phai o the goc: truc can (chuoi -> mui), huong canh luoi, tam can trong long ban tay; trai = long ban tay trai nam phia chuoi, cach long ban tay phai (m)
+
 
 def giai(T):
     """T = tham so tu the -> {xuong: (R 3x3 the gioi, vi tri khop)}. T: hong=(dx, dy, dz), xoay={xuong: goc3(...) cong them so voi cha}, co_tay={s: diem}, khuyu={s: huong khuyu}, co_chan={s: diem}, goi={s: huong goi},
@@ -190,6 +194,7 @@ def giai(T):
         if b == "hand_r" and "ban_tay_r" in T: R[b] = T["ban_tay_r"]        # don danh: huong ban tay tinh san
         if b == "hand_l" and giua: R[b] = _co_khien(R[b], don(V(*T["khien"])))
         if b == "sword_r" and "truot" in T: a = R[b]; R[b] = a @ xoay(KIEM["huong"], T.get("lan", 0.)); P[b] = P["hand_r"] + a @ (KIEM["tam"] - GOC["hand_r"]) + R[b] @ (GOC[b] - KIEM["tam"]) + a @ (KIEM["huong"] * T["truot"] + TAY["r"]["q"] * GIAO["day"])          # giao: can truot doc long ban tay phai va lan quanh truc cua no
+        if b == "sword_r" and T.get("katana"): a = R[b]; R[b] = a @ KATANA2["Q"]; P[b] = P["hand_r"] + a @ (KATANA2["tam"] - GOC["hand_r"]) + R[b] @ (GOC[b] - KIEM["tam"])
         if b == "shield_l" and giua: R[b] = _mat_khien(R["hand_l"], don(V(*T["khien"]))); P[b] = P["hand_l"] + R["hand_l"] @ (QUAI["tam"] - GOC["hand_l"]) + R[b] @ KHIEN["n"] * QUAI["cao"]
         elif b == "shield_l" and "khien_u" in T:          # khien xoay rieng trong tay, ban tay van nam dung quai
             h, k = TAY["l"]["c"], KHIEN; R[b] = khung3(T["khien_u"], T["khien"]) @ khung3(k["u"], k["n"]).T; P[b] = P["hand_l"] + R["hand_l"] @ (h - GOC["hand_l"]) - R[b] @ (h - GOC[b])
@@ -267,6 +272,7 @@ for _n, _p, _x, _y in THEM: CHA[_n], GOC[_n] = _p, _x
 THU_TU = [b["ten"] for b in MANNY] + [n for n, *_ in THEM]        # cha luon dung truoc con
 
 KIEM["mat"] = xoay(KIEM["huong"], 9.65) @ don(TAY["r"]["q"] - KIEM["huong"] * (TAY["r"]["q"] @ KIEM["huong"]))        # mat luoi ap theo long ban tay, canh luoi nam cung phia dot ngon tay nhu cam kiem that
+KATANA2["Q"] = khung3(KATANA2["huong"], KATANA2["canh"]) @ khung3(KIEM["huong"], -cheo(KIEM["huong"], KIEM["mat"])).T          # xuong sword_r xoay them trong tay phai, nho vay mo hinh kiem nao cung de so 0 tren sword_r
 # khien: dat trong the "mau" roi dua ve the goc theo cang tay trai. u: huong tu mui nhon toi canh phang (phia ban tay), n: mat ngoai
 _m = giai(THE["mau"]); _R, _P = _m["lowerarm_l"]; _f = don(_m["hand_l"][1] - _P); _u = don(V(-.10, -.16, -.98)); _n = don(V(.74, -.67, .02)); _n = don(_n - _f * (_n @ _f) * .62); _u = don(_u - _n * (_u @ _n)); _c = _P + _f * .185 + _n * .098 + _u * .035
 KHIEN = dict(c=GOC["lowerarm_l"] + _R.T @ (_c - _P), u=_R.T @ _u, n=_R.T @ _n, cao=.78, rong=.585, cong=.055)

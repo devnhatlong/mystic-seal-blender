@@ -5,7 +5,7 @@
 
 Muon chinh: the thu nam trong THU va CAM, tung dong tac nam trong ham cung ten. KHONG sua tay cac file don/tn_giao_*.py.
 Nhan vat nhin ve -Y, ben trai la +X, z len tren, 30 khung / giay. Than va chan viet bang khoa nhu bo_dam.py (hong, chau, nguc, vai_*, chan_*, nhin). Hai tay khong dat rieng ma dat CAY GIAO:
-  giao : (khung, moc, (x, y, z), (ngang, len), cho phai, cho trai). (x, y, z) = tam long ban tay phai tren can giao (m), tinh tu moc: "H" = ngay duoi khop hong, truc the gioi, z tu mat dat; "Y" = khop nguc, chi xoay ngang theo nguc; "N" = khop nguc theo truc nguc; "V" = khop vai phai, truc the gioi; "W" = khop vai phai, xoay ngang theo nguc; "S" = mat dat noi bat dau.
+  giao : (khung, moc, (x, y, z), (ngang, len), cho phai, cho trai). (x, y, z) = tam long ban tay phai tren can giao (m), tinh tu moc: "H" = ngay duoi khop hong, truc the gioi, z tu mat dat; "Y" = khop nguc, chi xoay ngang theo nguc; "T" = nhu "Y" va goc ngang cua huong mui cung tinh tu huong nguc dang nhin; "N" = khop nguc theo truc nguc; "V" = khop vai phai, truc the gioi; "W" = khop vai phai, xoay ngang theo nguc; "S" = mat dat noi bat dau.
          giao co the la ham(khung, tu the) -> (moc, (x, y, z), (ngang, len) hoac vecto huong, cho phai, cho trai).
          (ngang, len) = huong mui giao (do): ngang + = sang trai (vao trong), len + = ngua len; qua 90 = mui vong ra sau lung. cho phai / cho trai = moi tay nam cach chuoi bao nhieu met: khac nhau giua hai khoa thi can giao truot trong tay do.
   khuyu_r, khuyu_l : (khung, huong khuyu) theo truc nguc bo phan cui ("Y"). tay_trai : (khung, 0..1) 1 = tay trai nam can giao, 0 = tay trai cua than goc. lan : (khung, do) xoay luoi quanh truc can giao.
@@ -21,9 +21,9 @@ from bo_dam import _khoa, ngang_
 P_ = "TN_Giao_"; GOC_ = "khong_tn"
 
 # ================================================================== the thu: nguoi nghieng ben trai ra truoc, tay phai giu cuoi can sat hong, tay trai do giua can, mui nham nguc doi thu
-THU = dict(hong=(.0, .030, -.085), chau=(4, 0, -34), nguc=(9, 0, -12), vai_l=(0, 2), vai_r=(0, 0), chan_l=((.150, -.400), 0, -10, 0), chan_r=((-.215, .235), 0, -58, 10),
+THU = dict(hong=(.0, .030, -.085), chau=(4, 0, -21), nguc=(8, 0, -9), vai_l=(0, 2), vai_r=(0, 0), chan_l=((.150, -.400), 0, -10, 0), chan_r=((-.215, .235), 0, -58, 10),
            tay_l=BD.THU["tay_l"], tay_r=BD.THU["tay_r"])
-CAM = dict(giao=("H", (-.265, .035, .945), (6.8, 9.5), .46, 1.08), khuyu_r=(-.40, .85, -.55), khuyu_l=(.55, .05, -1))
+CAM = dict(giao=("Y", (-.240, -.008, -.325), (4.5, 12.), .52, .97), khuyu_r=(-.45, .60, -.80), khuyu_l=(.30, .20, -1))          # tay truoc: khuyu xuong canh suon, chi hoi khep; cang tay dua vao giua nguoi, ban tay cao giua nguc va bung
 MANG = 1.05          # cam mot tay thi nam o diem can bang
 BD.THU, BD.GIU, TT = THU, P_ + "ChienDau", {}          # TT: ten -> trang thai cay giao tung khung, de dong tac khac noi vao
 
@@ -84,6 +84,7 @@ def lam_min(x, sig, a0=None, a1=None):
 
 
 LUI = .10
+VKH = dict(ten="giao", trai=None, canh=None, long_phai=6.)          # vu khi dang giai. bo_katana.py dung lai bo giai nay cho katana: trai = cho tay trai co dinh so voi tay phai (m, am = phia chuoi), canh = {r, l} huong canh luoi trong tung ban tay
 def lui(r, l): d = LUI * DD.muot(min(1., max(0., (.86 - r) / .24))); return r - d, l - d          # nam hai tay thi ca hai tay lui ve phia chuoi; mang mot tay thi giu diem can bang
 def cam(D, S, tam=3):
     """D = than va chan (the tay khong nao cung duoc); S = dict(giao, khuyu_r, khuyu_l, tay_trai, lan, dau, cuoi, hoa) -> D them hai tay va cay giao."""
@@ -93,7 +94,7 @@ def cam(D, S, tam=3):
     dau, cuoi, hoa, dau0 = (TT[S[k][0]][S[k][1]] if S.get(k) else None for k in ("dau", "cuoi", "hoa", "dau0")); nh = S["hoa"][2] if hoa else 0
     def diem(G, f, m, p):
         if m == "H": o = G["pelvis"][1]; return V(o[0], o[1], bay(f)) + v_(*p)
-        if m == "Y": return G["spine_05"][1] + ngang_(G) @ v_(*p)
+        if m in "YT": return G["spine_05"][1] + ngang_(G) @ v_(*p)
         if m == "N": return G["spine_05"][1] + G["spine_05"][0] @ v_(*p)
         if m == "V": return G["upperarm_r"][1] + v_(*p)
         if m == "W": return G["upperarm_r"][1] + ngang_(G) @ v_(*p)
@@ -101,11 +102,11 @@ def cam(D, S, tam=3):
     def giao(G, f):
         q = f % n if lap else f
         if callable(gk): m, p, a, r, l = gk(q, G); r, l = lui_(r, l); g = diem(G, q, m, p); a = np.asarray(a, float)
-        else: g = _khoa([(x, diem(G, q, m, p)) for x, m, p, *_ in gk], q); a = _khoa([(x, a) for x, _, _, a, *_ in gk], q); r, l = _khoa([(x, (r, l)) for x, *_, r, l in gk], q)
+        else: g = _khoa([(x, diem(G, q, m, p)) for x, m, p, *_ in gk], q); yw = math.degrees(math.atan2(*(ngang_(G) @ V(0, -1, 0))[:2] * V(1, -1))); a = _khoa([(x, (a[0] + yw, a[1]) if m == "T" else a) for x, m, _, a, *_ in gk], q); r, l = _khoa([(x, (r, l)) for x, *_, r, l in gk], q)
         d = huong(*a) if len(a) == 2 else don(a); self_a[f] = tuple(float(x) for x in a) if len(a) == 2 else (math.degrees(math.atan2(d[0], -d[1])), math.degrees(math.asin(d[2])))
         if hoa and q < nh: u = DD.muot(q / nh); H = TT[S["hoa"][0]][min(S["hoa"][1] + int(q), max(TT[S["hoa"][0]]))]; o = TT[S["hoa"][0]][S["hoa"][1]]["goc"]; g = (H["g"] - o) * (1 - u) + g * u; d = don(H["d"] * (1 - u) + d * u); r = H["rt"] * (1 - u) + r * u; l = H["l"] * (1 - u) + l * u
         rt_[f] = float(r)          # cho cam truoc khi chan chuoi: dong tac noi sau lay so nay, khong thi bi chan hai lan, chuoi hong khoi dat 2 cm
-        if d[2] > .17: z = max(.05, (g[2] - .004) / d[2]); r = z - .03 * math.log1p(math.exp(min(40., (z - r) / .03))) if z - r < .3 else r          # chuoi cham dat thi can truot len trong long ban tay, khong chui xuong dat
+        if d[2] > .17 and VKH["ten"] == "giao": z = max(.05, (g[2] - .004) / d[2]); r = z - .03 * math.log1p(math.exp(min(40., (z - r) / .03))) if z - r < .3 else r          # chuoi cham dat thi can truot len trong long ban tay, khong chui xuong dat
         return g, d, float(r), float(l)
     the = dict(D); self_a, rt_ = {}, {}; vong = [DD.v3(DD.dich_goc(D)) * ((f - f % n) / n) if lap else v_(0, 0, 0) for f in F]          # lap vong: khung ngoai 0..n-1 thuoc vong truoc / sau, lech dung mot doan duong di
     for lan in range(tam):
@@ -115,13 +116,18 @@ def cam(D, S, tam=3):
         R5 = [x[0]["spine_05"][0] for x in X]; Rn = [np.eye(3) if S.get("the_gioi") else ngang_(x[0]) for x in X]; g, d, r, l = ([x[i] for x in X] for i in (1, 2, 3, 4)); ra = {}
         for s in "rl":
             kh = [don(Rn[i] @ v_(*_khoa(K_[s], F[i] % n if lap else F[i]))) for i in range(len(F))]; Sh = [x[0]["upperarm_" + s][1] for x in X]
-            if s == "l":          # tay trai: cho nam tu truot dan toi cho voi toi, khong gan tay phai qua
+            if s == "l" and VKH["trai"] is not None: P = [ra["r"][i]["g"] + d[i] * VKH["trai"] for i in range(len(F))]; l = [x + VKH["trai"] for x in r]
+            elif s == "l":          # tay trai: cho nam tu truot dan toi cho voi toi, khong gan tay phai qua
                 P = []
                 for i in range(len(F)):
                     gp = ra["r"][i]["g"]; t = l[i] - r[i]; M_ = (LU + LF) * .97; q = gp - Sh[i]; b = q @ d[i]; c = b * b - (q @ q - M_ ** 2); hi = -b + math.sqrt(c) if c > 0 else -b; t = max(.14, min(t, hi)); P.append(gp + d[i] * t); l[i] = r[i] + t
             else: P = g
             T = [the_tay(s, Sh[i], R5[i], P[i], B[i], kh[i], TH, PHI) for i in range(len(F))]; Gia = np.array([t["gia"] for t in T]); cach = np.array([than_cach(X[i][0], T[i]["E"]) for i in range(len(F))]); Gia += (np.maximum(0, .045 - cach) / .02) ** 2
-            if s == "r": Gia += 6 * np.array([(np.maximum(0, .10 - T[i]["R"] @ TAY["r"]["q"] @ R5[i][:, 0]) / .5) ** 2 for i in range(len(F))])[:, :, None]          # long ban tay phai luon quay vao phia nguoi, khong lat ra ngoai
+            if VKH["canh"]:          # luoi kiem: ban tay phai xoay quanh can theo huong canh luoi; ban tay trai khoa theo dung canh luoi do
+                if s == "r": Ec = canh_luoi(S, X, g, d, [f % n if lap else f for f in F], lap)
+                a_ = CS[s] @ VKH["canh"][s]; a_ = math.degrees(math.atan2(a_[2], a_[1])); U = [B[i].T @ (Ec[i][0] if s == "r" else ra["r"][i]["R"] @ VKH["canh"]["r"]) for i in range(len(F))]; U = np.array([math.degrees(math.atan2(u[2], u[1])) - a_ for u in U])
+                Gia += (((TH[None] - U[:, None] + 180) % 360 - 180) ** 2 * (np.array([c[1] for c in Ec]) if s == "r" else np.full(len(F), 1 / 7. ** 2))[:, None])[:, :, None]
+            if s == "r" and VKH["long_phai"]: Gia += VKH["long_phai"] * np.array([(np.maximum(0, .10 - T[i]["R"] @ TAY["r"]["q"] @ R5[i][:, 0]) / .5) ** 2 for i in range(len(F))])[:, :, None]          # long ban tay phai luon quay vao phia nguoi, khong lat ra ngoai
             if s == "l" and W: Gia *= np.array([max(.02, w_(f % n if lap else f)) for f in F])[:, None, None]
             def neo(o, i):
                 if o is None or s not in o["R"]: return None
@@ -135,14 +141,26 @@ def cam(D, S, tam=3):
             for i, f in enumerate(F):
                 q = the_tay(s, Sh[i], R5[i], P[i], B[i], kh[i], t[i:i + 1], p[i:i + 1]); w, k, R, gc = q["w"][0], q["K"][0, 0], q["R"][0], q["goc"][0, 0]; gr = w + R @ TAM[s]; ra[s].append(dict(g=gr, w=w, k=k, R=R, goc=gc, thieu=float(q["thieu"][0]), khuyu=float(q["gapk"][0, 0]), cach=float(than_cach(X[i][0], q["E"])[0, 0])))
                 wl = 1. if s == "r" else w_(f % n if lap else f); KQ.setdefault("diem_" + s, []).append((f, tr(w + vong[i]))); KQ.setdefault("cui_" + s, []).append((f, tr(R5[i].T @ k))); KQ.setdefault("long_" + s, []).append((f, tr(np.r_[R @ TAY[s]["h"], R @ TAY[s]["q"]]))); b0 = DD.cong(DD._du(D["ban_" + s], Q["ban_" + s]), f) if "ban_" + s in D else Q["ban_" + s]; KQ.setdefault("ban_" + s, []).append((f, tr(np.asarray(b0, float) * (1 - wl) + gc * wl)))
-                KQ.setdefault("bam_" + s, []).append((f, wl)); (s == "r") and KQ.setdefault("giao", []).append((f, tr((r[i], _khoa(LN, f % n if lap else f)[0]))))
+                KQ.setdefault("bam_" + s, []).append((f, wl)); (s == "r" and VKH["ten"] == "giao") and KQ.setdefault("giao", []).append((f, tr((r[i], _khoa(LN, f % n if lap else f)[0]))))
         the = {**D, **KQ}
     for s in "lr":          # kenh dung im thi hai khoa la du
         for k in ("bam_" + s, "giao"):
+            if k not in the: continue
             K = the[k]
             if max(np.abs(np.subtract(a[1], K[0][1])).max() for a in K) < 1e-6: the[k] = [K[0], K[-1]]
     gd = DD.duong_goc(the, DD.tho(the)) if not lap else None; TT[D["ten"]] = {f: dict(a=self_a[f], g=ra["r"][i]["g"] + vong[i], d=d[i], r=r[i], rt=rt_[f], l=l[i], R={s: ra[s][i]["R"] for s in "lr"}, gr=ra["r"][i]["g"] + vong[i], gl=ra["l"][i]["g"] + vong[i], kr=ra["r"][i]["k"], kl=ra["l"][i]["k"], hai=w_(f % n if lap else f) > .99, goc=DD.v3(gd[f]) if gd is not None else DD.v3(DD.dich_goc(the)) * (f / n), so={s: ra[s][i] for s in "lr"}, G=X[i][0]) for i, f in enumerate(F) if 0 <= f <= n}
+    if VKH["ten"] != "giao": the[VKH["ten"]] = True
     return the
+
+
+def canh_luoi(S, X, g, d, F, lap):
+    """Canh luoi phai quay ve dau o tung khung -> [(huong, do chat 1 / do^2)]. S["canh"](khung, tu the) neu co thi lay thang; trong cac nhat chem S["nhat"] = [(f0, f1)...] canh luoi di truoc theo duong kiem; con lai song kiem ngua ve phia nguoi, co tay duoc xoay thoai mai."""
+    if S.get("canh"): return [S["canh"](f, x[0]) for f, x in zip(F, X)]
+    p = np.array([a + b * .6 for a, b in zip(g, d)]); v = np.gradient(p, axis=0) * 30; k = np.exp(-np.arange(-2, 3) ** 2 / 1.6); k /= k.sum(); v = np.stack([np.convolve(np.pad(v[:, i], 2, "edge"), k, "valid") for i in range(3)], 1); ra = []
+    for f, x, d_, v_i in zip(F, X, d, v):
+        q = v_i - d_ * (v_i @ d_); t = np.linalg.norm(q); e0 = cheo(ngang_(x[0]) @ V(1, 0, 0), d_); w = max([DD.muot(min(1., max(0., min((f - a + 1.5) / 1.5, (b + 1.5 - f) / 1.5)))) for a, b in S.get("nhat", [])] + [0.]) * min(1., max(0., (t - 2.5) / 3.))
+        e = e0 * (1 - w) + (q / max(t, 1e-6)) * w; e = e - d_ * (e @ d_); ra.append((don(e), (1 - w) / 26. ** 2 * min(1., np.linalg.norm(e0)) + w / 7. ** 2))
+    return ra
 
 
 def vong_min(x, sig=1.6):
@@ -186,20 +204,23 @@ def tay_trai_cua(ten, f):
     E = DD.DON[ten]; Q = DD.goc_the(E["the"]); return {k: [(0, tr(v)), (1, tr(v))] for k in ("canh_l", "ban_l", "ngon_l") for v in [DD.cong(DD._du(E[k], Q[k]), f) if k in E else Q[k]]}
 
 
-def mot_tay(ten, goc, vai, huong_, khuyu=(-.45, .9, -.2), no=MANG, lac=.35, ca=None, **them):
+def nga(D): return BT.mat_nhin(them_(D, pelvis=lambda f: (2., 0, 0), spine_01=lambda f: (2.5, 0, 0), spine_03=lambda f: (2.5, 0, 0), spine_05=lambda f: (2., 0, 0)), 0., -2.)          # cam vu khi chay: nguoi do toi them 9 do, mat van nhin ngang
+
+
+def mot_tay(ten, goc, vai, huong_, khuyu=(-.45, .9, -.2), no=MANG, lac=.35, ca=None, sua=None, **them):
     """Mang giao bang mot tay theo than cua dong tac `goc`: vai = cho long ban tay phai tinh tu khop vai phai (truc the gioi, met), lac = giu lai bao nhieu phan nhip vung tay cua dong tac goc, huong_(f) = (ngang, len)."""
-    D = {**than_goc(goc), "ten": P_ + ten, **them}; Q = DD.goc_the(D["the"]); E = DD.DON[goc]; n = D["n"]; co = "canh_r" in E or "bam_r" in E
+    D = {**than_goc(goc), "ten": P_ + ten, **them}; D = sua(D) if sua else D; Q = DD.goc_the(D["the"]); E = DD.DON[goc]; n = D["n"]; co = "canh_r" in E or "bam_r" in E
     H = [DD.the_o(Q, E, f)[1] for f in range(n + 1)] if co and lac else None; X = np.array([g["hand_r"][1] - g["upperarm_r"][1] for g in H]) if H else np.zeros((n + 1, 3)); tb = X[:-1].mean(0) if H else X[0]; h = huong_ if callable(huong_) else lambda f: huong_; v = vai if callable(vai) else lambda f: vai
     return cam(D, dict(giao=lambda f, G: ("V", tuple(v_(*v(f)) + lac * (X[int(f)] - tb) * (1, 1, .6)), h(f), no, no + .6), khuyu_r=[(0, khuyu)], tay_trai=[(0, 0.)], **(ca or {})))
 
 
 def hai_tay(ten, n, tien, K, dau=None, hoa=None, cuoi=True, mo=None, **them):
     """Don danh, the thu: than va chan viet bang khoa nhu bo_dam.dam, hai tay theo cay giao."""
-    nang = them.pop("nang", None); lap = them.pop("lap", False); vung = them.pop("vung", None); D = BD.dam(P_ + ten, n, tien, {k: v for k, v in K.items() if k not in ("giao", "khuyu_r", "khuyu_l", "tay_trai", "lan")}, them.pop("pha", None), lap, dau, None if cuoi else "tha", hoa, nang, **{k: v for k, v in them.items() if k != "trai"})
+    nang = them.pop("nang", None); lap = them.pop("lap", False); vung = them.pop("vung", None); D = BD.dam(P_ + ten, n, tien, {k: v for k, v in K.items() if k not in ("giao", "khuyu_r", "khuyu_l", "tay_trai", "lan", "nhat", "canh")}, them.pop("pha", None), lap, dau, None if cuoi else "tha", hoa, nang, **{k: v for k, v in them.items() if k != "trai"})
     if "trai" in them: D.update(tay_trai_cua(*them["trai"]))
     if mo: D.update(mo_tay(mo))
     if vung: a = D["canh_l"][0][1]; D["canh_l"] = [(f, a if x is None else x) for f, x in vung]          # duong vong cua tay trai khi chua nam / vua buong can giao: dua ra truoc roi moi cham can, khong xuyen qua bung
-    S = {k: K[k] for k in ("giao", "khuyu_r", "khuyu_l", "tay_trai", "lan") if k in K}; S.update(dau=dau, hoa=hoa, bay=nang or (lambda f: 0.))
+    S = {k: K[k] for k in ("giao", "khuyu_r", "khuyu_l", "tay_trai", "lan", "nhat", "canh") if k in K}; S.update(dau=dau, hoa=hoa, bay=nang or (lambda f: 0.))
     if cuoi and not lap: KHO[BD.GIU]; S["cuoi"] = (BD.GIU, 0)
     if not cuoi: KHO[P_ + "DungTho"]; S["cuoi"] = NGHI("DungTho")          # het dong tac tay phai phai dung khit dang dung tha long
     if not (dau or hoa or lap): KHO[BD.GIU]; S["dau0"] = (BD.GIU, 0)
@@ -234,9 +255,9 @@ NGHI = lambda ten, f=0: (P_ + ten, f)
 def ve_dung_tho():
     """Het danh: tay phai tuot can giao ve diem can bang, mui giao nang len, dung giao thang canh chan; tay trai buong can, hai chan buoc ve dang dung tha long."""
     n = 30; B = BD.THU
-    K = dict(hong=[(0, None), (6, (-.010, .014, -.078)), (15, (.006, .0, -.040)), (26, (0, 0, -.004)), (n, (0, 0, 0))], chau=[(0, None), (8, (3, 0, -22)), (21, (.5, 0, -1)), (n, (0, 0, 0))], nguc=[(0, None), (9, (7, 0, -5)), (23, (.5, 0, 0)), (n, (0, 0, 0))],
+    K = dict(hong=[(0, None), (6, (-.010, .014, -.078)), (15, (.006, .0, -.040)), (26, (0, 0, -.004)), (n, (0, 0, 0))], chau=[(0, None), (8, (3, 0, -13.6)), (21, (.5, 0, -0.6)), (n, (0, 0, 0))], nguc=[(0, None), (9, (7, 0, -3.8)), (23, (.5, 0, 0)), (n, (0, 0, 0))],
         vai_l=[(0, None), (12, (0, 0)), (n, (0, 0))], vai_r=[(0, None), (12, (0, 0)), (n, (0, 0))], nhin=[(0, (0, -2)), (n, (0, -2))],
-        giao=[(0, *[None] * 5), (4, "H", (-.275, .000, .975), (6., 12.), .52, 1.08), (10, "V", (-.140, -.090, -.370), (5., 28.), .78, 1.14), (15, "V", (-.175, -.205, -.240), (14., 58.), .98, 1.40), (21, "S", (-.345, -.290, 1.300), (2., 84.), 1.12, 1.50), (26.5, *DUNG_K), (n, *DUNG_K)], khuyu_r=[(0, None), (20, DUNG["khuyu"]), (n, DUNG["khuyu"])], tay_trai=[(0, 1.), (4, 1.), (14, 0.), (n, 0.)],
+        giao=[(0, *[None] * 5), (4, "Y", (-.250, .020, -.262), (5., 13.), .52, 1.02), (10, "V", (-.140, -.090, -.370), (5., 28.), .78, 1.14), (15, "V", (-.175, -.205, -.240), (14., 58.), .98, 1.40), (21, "S", (-.345, -.290, 1.300), (2., 84.), 1.12, 1.50), (26.5, *DUNG_K), (n, *DUNG_K)], khuyu_r=[(0, None), (20, DUNG["khuyu"]), (n, DUNG["khuyu"])], tay_trai=[(0, 1.), (4, 1.), (14, 0.), (n, 0.)],
         chan_l=[(0, None), (3, None), (7.5, (.255, -.345), .028, 8, 10), (12.5, "tha"), (n, "tha")], chan_r=[(0, None), (12.5, None), (16.5, (-.285, .110), .030, -42, 18), (22, "tha"), (n, "tha")])
     return hai_tay("VeDungTho", n, 0., K, cuoi=False, trai=("TN_TayKhong_DungTho", 0), mo=[(0, 9.1), (10, 9.1), (18, 10.95), (n, 10.95)], vung=[(0, (38, 26, 0, 70)), (10, (38, 26, 0, 70)), (22, None), (n, None)])
 
@@ -245,8 +266,8 @@ def ve_dung_tho():
 BUONG = (-.175, -.085, -.505)          # cho long ban tay phai tinh tu khop vai khi mang giao: tay buong, khuyu hoi gap ra sau
 song = lambda f, n, b, d, l=1: b * math.cos(2 * math.pi * l * (f - d) / n)
 def di(): return mot_tay("Di", "TN_TayKhong_Di", BUONG, lambda f: (3. + song(f, 32, 1.2, 10), 7. + song(f, 32, 1.1, 4, 2)), lac=.30)
-def chay(): return mot_tay("Chay", "TN_TayKhong_Chay", (-.165, -.120, -.425), lambda f: (3. + song(f, 22, 1.6, 6), 8. + song(f, 22, 1.6, 3, 2)), lac=.28)
-def chay_nhanh(): return mot_tay("ChayNhanh", "TN_TayKhong_ChayNhanh", (-.165, -.100, -.410), lambda f: (3. + song(f, 18, 2., 5), 7. + song(f, 18, 1.8, 2, 2)), lac=.28)
+def chay(): return mot_tay("Chay", "TN_TayKhong_Chay", (-.165, -.120, -.425), lambda f: (3. + song(f, 22, 1.6, 6), 8. + song(f, 22, 1.6, 3, 2)), lac=.28, sua=nga)
+def chay_nhanh(): return mot_tay("ChayNhanh", "TN_TayKhong_ChayNhanh", (-.165, -.100, -.410), lambda f: (3. + song(f, 18, 2., 5), 7. + song(f, 18, 1.8, 2, 2)), lac=.28, sua=nga)
 def len_bac(): return mot_tay("LenBac", "TN_TayKhong_LenBac", (-.170, -.185, -.420), lambda f: (3. + song(f, 32, 1., 10), 26. + song(f, 32, 1.1, 4, 2)), lac=.30)
 def xuong_bac(): return mot_tay("XuongBac", "TN_TayKhong_XuongBac", BUONG, lambda f: (3. + song(f, 30, 1., 10), -6. + song(f, 30, 1.1, 4, 2)), lac=.30)
 def chay_len_bac(): return mot_tay("ChayLenBac", "TN_TayKhong_ChayLenBac", (-.165, -.120, -.425), lambda f: (3. + song(f, 18, 1.6, 6), 30. + song(f, 18, 1.6, 3, 2)), lac=.28)
@@ -309,17 +330,17 @@ def lan_ne():
 
 def nhay_lui():
     """Nhay lui: hai chan dap bat ra sau, chan sau cham dat truoc, hai tay van chia mui giao ve doi thu, khong ho."""
-    n = 28; c = CAM["giao"]; k = lambda f, y, z, p: (f, "H", (-.268, y, z), (c[2][0], p), c[3], c[4])
+    n = 28; c = CAM["giao"]; k = lambda f, y, z, p: (f, "Y", (-.242, y - .058, z - .055), (c[2][0], p), c[3], c[4])
     K = dict(hong=[(0, None), (3.4, (-.004, .010, -.200)), (6, (.0, .060, -.190)), (9, (.0, .350, -.070)), (12, (.0, .750, -.030)), (15, (.0, 1.130, -.125)), (18, (.0, 1.365, -.225)), (21, (.0, 1.385, -.215)), (26, None), (n, None)],
-        chau=[(0, None), (4, (9, 0, -32)), (9, (4, 0, -32)), (14, (2, 0, -36)), (18.5, (8, 0, -36)), (25, None), (n, None)], nguc=[(0, None), (4.5, (16, 0, -12)), (9.5, (14, 0, -11)), (14, (8, 0, -12)), (19, (17, 0, -13)), (26, None), (n, None)],
-        giao=[(0, *[None] * 5), (4, *k(4, .030, .840, 13.)[1:]), (9, *k(9, .030, .960, 14.)[1:]), (13, *k(13, .030, .970, 12.)[1:]), (18.5, *k(18.5, .030, .820, 15.)[1:]), (25, *[None] * 5), (n, *[None] * 5)],
+        chau=[(0, None), (4, (9, 0, -19.8)), (9, (4, 0, -19.8)), (14, (2, 0, -21.5)), (18.5, (8, 0, -21.5)), (25, None), (n, None)], nguc=[(0, None), (4.5, (16, 0, -9)), (9.5, (14, 0, -8.2)), (14, (8, 0, -9)), (19, (17, 0, -9.2)), (26, None), (n, None)],
+        giao=[(0, *[None] * 5), (4, *k(4, .045, -.262, 13.)[1:]), (9, *k(9, .050, -.245, 14.)[1:]), (13, *k(13, .050, -.240, 12.)[1:]), (18.5, *k(18.5, .045, -.262, 15.)[1:]), (25, *[None] * 5), (n, *[None] * 5)],
         chan_l=[(0, None), (5, (.150, -.400), 0, -10, 10), (7.5, (.150, -.392), .004, -10, 44), (9.5, (.150, -.150), .130, -10, 30), (12.5, (.150, .400), .150, -10, 8), (16, (.150, .925), .020, -10, -4), (17.2, (.150, .950), 0, -10, 0), (n, None)],
         chan_r=[(0, None), (4.5, None), (6.5, (-.215, .270), .010, -56, 28), (9, (-.215, .700), .130, -54, 30), (12, (-.215, 1.260), .110, -56, 34), (14.6, (-.215, 1.580), .006, -58, 34), (15.4, (-.215, 1.585), 0, -58, 28), (19, (-.215, 1.585), 0, -58, 8), (n, None)])
     return hai_tay("NhayLui", n, -1.35, K, pha=dict(lay_da=(0, 4), dap=(4, 7.5), bay=(7.5, 14.6), cham=(14.6, 20), thu=(20, 28)))
 
 
 # ================================================================== do bang can giao: hai tay gio can giao cheo truoc nguoi
-CHE = ("Y", (-.205, -.385, -.225), (74., 50.), .62, 1.20); K_CHE = dict(r=(-.75, .25, -.75), l=(.85, .10, -.60))
+CHE = ("Y", (-.157, -.203, -.336), (45., 43.), .62, 1.04); K_CHE = dict(r=(-.60, .50, -.75), l=(.35, .15, -1))
 def che(ten, goc, n, lac=(0, 0, 0)):
     D = {**than_goc(goc), "ten": P_ + ten}; m, p, a, r, l = CHE
     return cam(D, dict(giao=lambda f, G: (m, (p[0] + song(f, n, lac[0], n * .3), p[1] + song(f, n, lac[1], n * .55, 2), p[2] + song(f, n, lac[2], n * .2, 2)), (a[0], a[1] + song(f, n, lac[2] * 120, n * .3, 2)), r, l), khuyu_r=[(0, K_CHE["r"])], khuyu_l=[(0, K_CHE["l"])]))
@@ -333,19 +354,19 @@ def di_thu(a):
     D = che(a, g, DD.DON[g]["n"], (.012, .009, .012)); DD.DON.pop(g) if e else None; return D
 def vung_trai(K): D = tay_trai_cua("TN_TayKhong_DungTho", 0); a = D["canh_l"][0][1]; return {**D, "canh_l": [(f, a if x is None else x) for f, x in K]}
 def mo_tay(K): return dict(ngon_l=[(f, (x,)) for f, x in K])          # 9 = xoe (sap chup can giao, vua buong can), 10 = buong long, 11 = nam kin
-def gio_do(): return doi_the("GioDo", "TN_GioKhien", NGHI("DungTho"), NGHI("Do"), [(6, "Y", (-.260, -.350, -.130), (68., 74.), 1.00, 1.36), (10.5, "Y", (-.215, -.395, -.215), (74., 52.), .64, 1.20)], [(0, DUNG["khuyu"]), (10, K_CHE["r"])], [(0, 0.), (4.5, 0.), (10.5, 1.), (15, 1.)], khuyu_l_=K_CHE["l"], **{**vung_trai([(0, None), (5.5, (40, 34, 0, 76)), (15, (40, 34, 0, 76))]), **mo_tay([(0, 10.95), (2, 10.95), (6, 9.05), (15, 9.05)])})
-def ha_do(): return doi_the("HaDo", "TN_HaKhien", NGHI("Do"), NGHI("DungTho"), [(5, "Y", (-.240, -.370, -.235), (72., 62.), .74, 1.22), (13, "S", (-.335, -.290, 1.260), (50., 84.), 1.22, 1.60), (17, *DUNG_K)], [(0, K_CHE["r"]), (12, DUNG["khuyu"])], [(0, 1.), (3, 1.), (9, 0.), (22, 0.)], khuyu_l_=K_CHE["l"], **{**vung_trai([(0, (46, 26, 0, 78)), (7, (46, 26, 0, 78)), (19, None), (22, None)]), **mo_tay([(0, 9.1), (8, 9.1), (17, 10.95), (22, 10.95)])})
+def gio_do(): return doi_the("GioDo", "TN_GioKhien", NGHI("DungTho"), NGHI("Do"), [(6, "Y", (-.250, -.300, -.170), (40., 72.), 1.00, 1.34), (10.5, "Y", (-.166, -.216, -.318), (45., 46.), .64, 1.05)], [(0, DUNG["khuyu"]), (10, K_CHE["r"])], [(0, 0.), (4.5, 0.), (10.5, 1.), (15, 1.)], khuyu_l_=K_CHE["l"], **{**vung_trai([(0, None), (5.5, (40, 34, 0, 76)), (15, (40, 34, 0, 76))]), **mo_tay([(0, 10.95), (2, 10.95), (6, 9.05), (15, 9.05)])})
+def ha_do(): return doi_the("HaDo", "TN_HaKhien", NGHI("Do"), NGHI("DungTho"), [(5, "Y", (-.205, -.240, -.290), (43., 57.), .74, 1.12), (13, "S", (-.335, -.290, 1.260), (50., 84.), 1.22, 1.60), (17, *DUNG_K)], [(0, K_CHE["r"]), (12, DUNG["khuyu"])], [(0, 1.), (3, 1.), (9, 0.), (22, 0.)], khuyu_l_=K_CHE["l"], **{**vung_trai([(0, (46, 26, 0, 78)), (7, (46, 26, 0, 78)), (19, None), (22, None)]), **mo_tay([(0, 9.1), (8, 9.1), (17, 10.95), (22, 10.95)])})
 
 
 # ================================================================== chuoi danh nhe
-def DAM(f, len_, r=.36, p=(.065, -.190, -.392)): return (f, "V", p, (7.5 + max(0., len_ - 9.) * .35, len_), r, r + .18)          # cuoi cu dam: tay phai day can toi truoc hong, long ban tay ngua, khuyu gap, can giao truot qua tay trai cho toi khi hai tay gan cham nhau
+def DAM(f, len_, r=.36, p=(.095, -.235, -.262)): return (f, "V", p, (5.5 + max(0., len_ - 9.) * .25, len_), r, r + .25)          # cuoi cu dam: tay phai day can toi truoc hong, long ban tay ngua, khuyu gap, can giao truot qua tay trai cho toi khi hai tay gan cham nhau
 def don1():
     """Dam thang vao nguc: tay phai keo can giao ve sau hong, hong day tu chan sau, chan truoc truot toi, tay phai day can di thang qua tay trai."""
     n, T = 34, .42
     K = dict(hong=[(0, None), (3.6, (-.018, .078, -.108)), (6, (.004, -.100, -.112)), (8.8, (.022, -.390, -.128)), (11, (.024, -.425, -.132)), (16.5, (.010, -.405, -.100)), (27, None), (n, None)],
-        chau=[(0, None), (3.6, (3, 0, -44)), (8.6, (11, 1, -8)), (11, (11, 1, -4)), (17, (6, 0, -20)), (28, None), (n, None)], nguc=[(0, None), (3.8, (7, 0, -18)), (9, (17, 2, -2)), (11.2, (17, 2, 2)), (17.5, (11, 0, -6)), (29, None), (n, None)],
+        chau=[(0, None), (3.6, (3, 0, -23.7)), (8.6, (11, 1, 2)), (11, (11, 1, 5)), (17, (6, 0, -12.4)), (28, None), (n, None)], nguc=[(0, None), (3.8, (7, 0, -10.4)), (9, (15, 2, 4)), (11.2, (15, 2, 7)), (17.5, (11, 0, -4.5)), (29, None), (n, None)],
         vai_r=[(0, None), (4, (1, -6)), (9, (2, 12)), (11.4, (2, 12)), (18, None), (n, None)],
-        giao=[(0, *[None] * 5), (3.8, "H", (-.310, .205, 1.020), (8.2, 7.0), .44, 1.22), (6.2, "H", (-.235, -.060, .960), (6.8, 8.5), .44, .90), DAM(9, 8.5), DAM(10.8, 8.5), (15, "H", (-.220, -.150, .940), (6.4, 9.), .45, .90), (21, *[None] * 5), (n, *[None] * 5)],
+        giao=[(0, *[None] * 5), (3.8, "Y", (-.312, .165, -.225), (3., 7.), .44, 1.08), (6.2, "Y", (-.228, -.020, -.245), (4.5, 8.5), .44, .90), DAM(9, 8.5), DAM(10.8, 8.5), (15, "Y", (-.168, -.150, -.280), (5.5, 9.), .45, .90), (21, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(0, None), (3.8, (-.80, .65, -.15)), (9, (-.75, .35, -.65)), (11, (-.75, .35, -.65)), (17, None), (n, None)],
         chan_l=[(0, None), (3, None), (5.2, (.152, -.540), .032, -10, 4), (8.2, (.154, -.790), .006, -9, -6), (9.2, (.154, -.800), 0, -9, 0), (18, (.154, -.800), 0, -10, 0), (n, None)],
         chan_r=[(0, None), (3, (-.215, .235), 0, -58, 6), (7, (-.215, .220), 0, -46, 36), (9.6, (-.215, .120), .004, -40, 44), (12, (-.215, .085), 0, -40, 40), (15, (-.215, .010), .024, -50, 26), (19, (-.215, -.185), 0, -58, 10), (n, None)])
@@ -356,9 +377,9 @@ def don2():
     """Dam cao vao mat noi sau don1: tay phai nang can giao len ngang nguc, khuyu mo ra, chan truoc truot them mot buoc ngan."""
     n, T = 36, .34
     K = dict(hong=[(3.8, (-.022, .060, -.088)), (6.4, (.004, -.110, -.092)), (9, (.026, -.330, -.100)), (11.2, (.028, -.350, -.100)), (17, (.010, -.325, -.084)), (28, None), (n, None)],
-        chau=[(3.8, (3, 0, -50)), (8.8, (8, 2, -4)), (11.2, (8, 2, 0)), (17.5, (5, 0, -16)), (29, None), (n, None)], nguc=[(4, (5, -3, -22)), (9.2, (13, 3, 0)), (11.4, (13, 3, 4)), (18, (10, 0, -4)), (30, None), (n, None)],
+        chau=[(3.8, (3, 0, -25.3)), (8.8, (8, 2, 2)), (11.2, (8, 2, 5)), (17.5, (5, 0, -9.9)), (29, None), (n, None)], nguc=[(4, (5, -3, -11.3)), (9.2, (12, 3, 4)), (11.4, (12, 3, 7)), (18, (10, 0, -3)), (30, None), (n, None)],
         vai_r=[(4, (8, -8)), (9.2, (8, 14)), (11.4, (8, 14)), (18, None), (n, None)],
-        giao=[(3.9, "H", (-.310, .160, 1.075), (8.4, 10.), .44, 1.09), (6.4, "H", (-.240, -.080, 1.040), (7.2, 14.), .44, .90), DAM(9.2, 17.), DAM(11, 17.), (15.5, "H", (-.225, -.150, .985), (6.6, 12.), .45, .90), (22, *[None] * 5), (n, *[None] * 5)],
+        giao=[(3.9, "Y", (-.312, .145, -.172), (3., 9.), .44, 1.06), (6.4, "Y", (-.228, -.040, -.180), (4.5, 14.), .44, .90), DAM(9.2, 17., p=(.085, -.262, -.205)), DAM(11, 17., p=(.085, -.262, -.205)), (15.5, "Y", (-.170, -.150, -.255), (5.5, 12.), .45, .90), (22, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(3.9, (-.80, .60, .0)), (9.2, (-.75, .35, -.65)), (11.4, (-.75, .35, -.65)), (18, None), (n, None)],
         chan_l=[(3.4, (.154, -.385), 0, -10, 0), (5.6, (.154, -.500), .030, -9, 4), (8.4, (.154, -.700), .006, -8, -6), (9.4, (.154, -.710), 0, -8, 0), (18, (.154, -.710), 0, -10, 0), (n, None)],
         chan_r=[(3, (-.215, .340), 0, -58, 12), (7, (-.215, .260), 0, -38, 46), (9.8, (-.215, .150), .004, -30, 52), (12.4, (-.215, .140), 0, -32, 46), (16, (-.215, .100), .026, -48, 28), (20.5, (-.215, -.105), 0, -58, 10), (n, None)])
@@ -369,9 +390,9 @@ def don3():
     """Quet ngang tu trai sang phai noi sau don2: than van sang trai keo mui giao ra sau vai trai, roi hong va nguc mo sang phai keo ca cay giao quet ngang truoc mat."""
     n, T = 44, .28
     K = dict(hong=[(4, (.030, .010, -.100)), (8, (.045, -.070, -.120)), (12, (.010, -.225, -.140)), (16, (-.030, -.262, -.128)), (22, (-.022, -.262, -.100)), (35, None), (n, None)],
-        chau=[(4, (4, 0, 6)), (7.6, (4, 0, 18)), (12.2, (7, 0, -24)), (16, (6, 0, -56)), (22, (5, 0, -54)), (35, None), (n, None)], nguc=[(4, (8, 2, 14)), (8, (9, 2, 26)), (12.6, (12, 0, 2)), (16.6, (11, -2, -24)), (22.5, (10, 0, -20)), (36, None), (n, None)],
+        chau=[(4, (4, 0, 6)), (7.6, (4, 0, 18)), (12.2, (7, 0, -24)), (16, (6, 0, -44)), (22, (5, 0, -42)), (35, None), (n, None)], nguc=[(4, (8, 2, 14)), (8, (9, 2, 26)), (12.6, (12, 0, 2)), (16.6, (11, -2, -21)), (22.5, (10, 0, -17)), (36, None), (n, None)],
         vai_l=[(4, (2, 0)), (8, (3, -4)), (15, (5, 14)), (22, (4, 10)), (34, None), (n, None)], vai_r=[(8, (2, 10)), (15, (2, -10)), (24, None), (n, None)],
-        giao=[(4, "W", (.070, -.080, -.390), (54., 12.), .46, .88), (8, "W", (.080, -.060, -.400), (92., 16.), .46, .96), (10.4, "W", (.050, -.060, -.410), (60., 9.), .46, .98), (12.6, "W", (.000, -.050, -.410), (10., 5.), .46, .98), (14.8, "W", (-.040, -.040, -.390), (-26., 4.), .46, .98), (17.4, "W", (-.070, -.020, -.350), (-46., 3.), .46, .98), (21, "W", (-.075, -.020, -.350), (-46., 3.), .46, .98), (25.5, "W", (-.095, -.040, -.345), (-28., 5.), .46, 1.00), (30, "H", (-.270, .020, .940), (-6., 8.), .46, 1.05), (35, *[None] * 5), (n, *[None] * 5)],
+        giao=[(4, "W", (.060, -.080, -.335), (40., 12.), .46, .90), (8, "W", (.075, -.060, -.345), (74., 15.), .46, .92), (10.4, "W", (.045, -.060, -.350), (50., 9.), .46, .94), (12.6, "W", (.000, -.050, -.350), (10., 5.), .46, .95), (14.8, "W", (-.035, -.040, -.335), (-24., 4.), .46, .96), (17.4, "W", (-.062, -.005, -.305), (-42., 3.), .46, .97), (21, "W", (-.066, -.005, -.300), (-42., 3.), .46, .97), (25.5, "W", (-.070, -.010, -.300), (-24., 5.), .46, .97), (30, "Y", (-.245, .030, -.270), (-5., 8.), .46, .97), (35, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(6, (-.80, .30, -.55)), (12.5, (-.70, .50, -.55)), (17, None), (n, None)], khuyu_l=[(4, (.85, .30, -.55)), (9, (.85, .35, -.50)), (15, (.55, -.10, -1)), (28, None), (n, None)],
         chan_l=[(2.6, (.154, -.370), 0, -8, 0), (4.8, (.160, -.490), .030, 0, 6), (8, (.165, -.650), .004, 8, -4), (9, (.165, -.655), 0, 8, 0), (12, (.165, -.655), 0, 2, 2), (17, (.165, -.655), 0, -14, 4), (30, (.160, -.660), 0, -10, 0), (n, None)],
         chan_r=[(5, (-.215, .235), 0, -46, 24), (9, (-.215, .235), 0, -34, 34), (13, (-.215, .220), 0, -52, 18), (17, (-.215, .200), 0, -66, 4), (24, (-.215, .200), 0, -66, 4), (28, (-.215, .080), .026, -60, 16), (33, (-.215, -.045), 0, -58, 10), (n, None)], nhin=[(0, (0, -2)), (8, (4, -2)), (17, (-8, -3)), (24, (-6, -3)), (34, (0, -2)), (n, (0, -2))])
@@ -382,9 +403,9 @@ def don4():
     """Bo giao tu tren cao xuong, don ket chuoi, noi sau don3: mui giao vong len qua vai phai ra sau, chan trai nhac cao buoc dai, ca than do xuong cung can giao."""
     n, T = 58, .55
     K = dict(hong=[(6, (-.030, .060, -.070)), (12, (-.030, .075, -.030)), (16, (-.010, -.080, -.040)), (20, (.020, -.390, -.150)), (23, (.026, -.505, -.232)), (30, (.022, -.505, -.226)), (40, (.010, -.525, -.130)), (50, None), (n, None)],
-        chau=[(6, (1, 0, -56)), (12, (-5, -2, -36)), (16, (-3, -2, -26)), (20.5, (8, 1, -24)), (24, (13, 2, -22)), (31, (12, 2, -22)), (43, None), (n, None)], nguc=[(6, (4, 0, -18)), (12.4, (-10, -4, -12)), (16, (-11, -4, -8)), (21, (14, 2, -8)), (24.5, (23, 3, -8)), (32, (21, 2, -8)), (45, None), (n, None)],
+        chau=[(6, (1, 0, -43)), (12, (-5, -2, -21.5)), (16, (-3, -2, -16.1)), (20.5, (8, 1, -14.8)), (24, (13, 2, -13.6)), (31, (12, 2, -13.6)), (43, None), (n, None)], nguc=[(6, (4, 0, -16)), (12.4, (-10, -4, -9)), (16, (-11, -4, -6)), (21, (14, 2, -6)), (24.5, (23, 3, -6)), (32, (21, 2, -6)), (45, None), (n, None)],
         vai_r=[(6, (4, 0)), (12, (16, 4)), (16, (16, 4)), (22, (2, 10)), (32, (2, 8)), (45, None), (n, None)], vai_l=[(6, (6, 4)), (12, (18, 6)), (16, (18, 6)), (22, (2, 12)), (32, (2, 10)), (45, None), (n, None)],
-        giao=[(4, "W", (-.110, -.200, -.200), (-38., 32.), .46, .94), (6, "W", (-.020, -.240, -.060), (-29., 54.), .46, .90), (8.4, "H", (-.265, -.190, 1.370), (-17., 80.), .46, .88), (12.4, "H", (-.170, -.270, 1.600), (-4., 118.), .46, .80), (15.6, "H", (-.170, -.270, 1.620), (-3., 124.), .46, .80), (18.4, "V", (-.030, -.300, .080), (0., 78.), .46, .80), (20.8, "V", (.055, -.260, -.230), (3., 24.), .46, .82), (23.2, "V", (.060, -.135, -.410), (8., -11.), .36, .74), (30.5, "V", (.055, -.130, -.410), (8., -10.), .36, .76), (41, "H", (-.268, -.020, .915), (6., 3.), .46, 1.04), (50, *[None] * 5), (n, *[None] * 5)],
+        giao=[(4, "W", (-.110, -.215, -.190), (-38., 32.), .46, .98), (6, "W", (-.020, -.240, -.060), (-29., 54.), .46, .90), (8.4, "H", (-.265, -.190, 1.370), (-17., 80.), .46, .88), (12.4, "H", (-.170, -.270, 1.600), (-4., 118.), .46, .80), (15.6, "H", (-.170, -.270, 1.620), (-3., 124.), .46, .80), (18.4, "V", (-.030, -.300, .080), (0., 78.), .46, .80), (20.8, "V", (.070, -.280, -.190), (3., 24.), .46, .82), (23.2, "V", (.080, -.190, -.345), (6., -11.), .40, .74), (30.5, "V", (.075, -.185, -.345), (6., -10.), .40, .76), (41, "Y", (-.232, .000, -.285), (5., 4.), .46, .96), (50, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(4, (-.80, .40, -.45)), (12, (-.95, -.10, .10)), (16, (-.95, -.15, .15)), (21, (-.80, .10, -.60)), (32, (-.70, .45, -.60)), (43, None), (n, None)], khuyu_l=[(4, (.65, .0, -.80)), (12, (.90, -.25, .20)), (16, (.90, -.25, .20)), (21, (.70, .05, -.75)), (32, None), (n, None)],
         chan_l=[(8, (.160, -.375), 0, -12, 4), (11, (.160, -.380), .020, -10, 20), (15, (.160, -.560), .210, -8, 18), (19, (.162, -.980), .100, -8, -10), (21.4, (.162, -1.060), .004, -8, -6), (22.4, (.162, -1.060), 0, -8, 0), (42.5, (.160, -1.060), 0, -10, 0), (46, (.155, -1.010), .024, -10, 8), (49.5, (.150, -.950), 0, -10, 0), (n, None)],
         chan_r=[(3, (-.215, .345), .034, -68, 16), (6, (-.215, .200), 0, -66, 2), (14, (-.215, .200), 0, -60, 6), (19, (-.215, .200), 0, -46, 34), (21.3, (-.215, .190), 0, -41, 52), (24, (-.215, .085), .028, -38, 50), (27, (-.215, -.010), 0, -38, 50), (33, (-.215, -.020), 0, -42, 44), (38, (-.215, -.140), .030, -52, 26), (43, (-.215, -.315), 0, -58, 10), (n, None)], nhin=[(0, (-4, -2)), (12, (0, 4)), (19, (0, -2)), (24, (0, -14)), (32, (0, -12)), (45, (0, -2)), (n, (0, -2))])
@@ -392,20 +413,20 @@ def don4():
 
 
 # ================================================================== trong kich: don ca than len chan sau roi lao toi dam
-LAY_DA = dict(hong=[(0, None), (6, (-.030, .090, -.120)), (14, (-.055, .150, -.165))], chau=[(0, None), (6, (2, -1, -46)), (14, (-2, -3, -58))], nguc=[(0, None), (6.5, (8, -2, -20)), (14.5, (3, -5, -28))], vai_r=[(0, None), (7, (2, -8)), (14, (4, -12))], vai_l=[(0, None), (14, (2, 10))],
-    giao=[(0, *[None] * 5), (6.5, "H", (-.300, .150, .985), (8., 7.5), .42, 1.00), (14, "H", (-.335, .215, 1.060), (9.2, 4.5), .40, .98)], khuyu_r=[(0, None), (14, (-.60, .80, -.10))])
+LAY_DA = dict(hong=[(0, None), (6, (-.030, .090, -.120)), (14, (-.055, .150, -.165))], chau=[(0, None), (6, (2, -1, -17)), (14, (-2, -3, -18))], nguc=[(0, None), (6.5, (8, -2, -10)), (14.5, (3, -5, -10))], vai_r=[(0, None), (7, (2, -8)), (14, (4, -12))], vai_l=[(0, None), (14, (2, 10))],
+    giao=[(0, *[None] * 5), (6.5, "Y", (-.275, .120, -.228), (1, 7.5), .42, 1.04), (14, "Y", (-.285, 0.15, -.190), (1, 4.5), .40, 1.06)], khuyu_r=[(0, None), (14, (-.60, .80, -.10))])
 
 
 def don_manh():
     """Trong kich: thu nguoi len chan sau, mui giao ngam thang, roi chan truoc lao mot buoc dai, hong nguc va tay phai cung don vao mui giao."""
     n, T = 62, .86; L = LAY_DA
     K = dict(hong=L["hong"] + [(17.5, (-.020, -.060, -.140)), (21.5, (.022, -.640, -.190)), (25, (.030, -.800, -.262)), (32, (.026, -.800, -.256)), (44, (.006, -.815, -.120)), (55, None), (n, None)],
-        chau=L["chau"] + [(17.5, (4, -1, -40)), (21.8, (11, 2, -10)), (25.5, (13, 2, -4)), (32, (12, 2, -6)), (45, None), (n, None)], nguc=L["nguc"] + [(18, (8, -3, -22)), (22.2, (17, 3, -2)), (26, (19, 3, 2)), (33, (18, 2, 0)), (47, None), (n, None)],
+        chau=L["chau"] + [(17.5, (4, -1, -16)), (21.8, (11, 2, 2)), (25.5, (13, 2, 6)), (32, (12, 2, 5)), (45, None), (n, None)], nguc=L["nguc"] + [(18, (8, -3, -11.3)), (22.2, (15, 3, 4)), (26, (17, 3, 8)), (33, (16, 2, 6)), (47, None), (n, None)],
         vai_r=L["vai_r"] + [(18, (4, -8)), (22.4, (3, 15)), (33, (2, 14)), (46, None), (n, None)], vai_l=L["vai_l"] + [(23, (2, -4)), (46, None), (n, None)],
-        giao=L["giao"] + [(17.6, "H", (-.305, .120, .960), (8.6, 7.), .40, .95), (20, "H", (-.235, -.130, .900), (7., 9.), .40, .82), DAM(22.6, 11., .34), DAM(26, 11.5, .34), DAM(31, 11.5, .34), (40, "H", (-.262, -.120, .890), (6.6, 8.), .44, .94), (50, *[None] * 5), (n, *[None] * 5)],
+        giao=L["giao"] + [(17.6, "Y", (-.262, .095, -.220), (1, 7.), .40, 1), (20, "Y", (-.200, -.090, -.250), (4.5, 9.), .40, .84), DAM(22.6, 11., .34), DAM(26, 11.5, .34), DAM(31, 11.5, .34), (40, "Y", (-.190, -.100, -.280), (5.5, 8.), .44, .92), (50, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=L["khuyu_r"] + [(18, (-.65, .75, -.20)), (22.6, (-.80, .30, -.55)), (32, (-.80, .30, -.55)), (43, None), (n, None)],
         chan_l=[(0, None), (8, None), (11, (.150, -.400), 0, -10, 10), (14.5, (.152, -.440), .050, -10, 14), (18, (.155, -.830), .110, -9, -2), (21.6, (.158, -1.300), .012, -8, -10), (23, (.158, -1.320), 0, -8, 0), (48, (.158, -1.320), 0, -10, 0), (52, (.154, -1.290), .020, -10, 6), (55.5, (.150, -1.260), 0, -10, 0), (n, None)],
-        chan_r=[(0, None), (14, (-.215, .235), 0, -62, 0), (18.4, (-.215, .225), 0, -46, 36), (21.4, (-.215, .020), .004, -34, 56), (25, (-.215, -.160), 0, -30, 58), (33, (-.215, -.170), 0, -34, 52), (39, (-.215, -.300), .036, -48, 28), (45, (-.215, -.625), 0, -58, 10), (n, None)], nhin=[(0, (0, -2)), (n, (0, -2))])
+        chan_r=[(0, None), (14, (-.215, .235), 0, -62, 0), (18.4, (-.215, .225), 0, -46, 36), (21.4, (-.215, .000), .004, -34, 56), (25, (-.215, -.160), 0, -30, 58), (33, (-.215, -.170), 0, -34, 52), (39, (-.215, -.300), .036, -48, 28), (45, (-.215, -.625), 0, -58, 10), (n, None)], nhin=[(0, (0, -2)), (n, (0, -2))])
     return hai_tay("DonManh", n, T, K, pha=dict(lay_da=(0, 17), chem=(17, 25), theo=(25, 33), thu=(33, n)))
 
 
@@ -413,9 +434,9 @@ def don_tu_luc():
     """Trong kich tu luc: thu nguoi sau hon, gong giu (khung 19..46), roi bat ca nguoi bay toi dam."""
     n, T = 104, 1.55; L = LAY_DA; r = BD.rung
     K = dict(hong=r(L["hong"] + [(20, (-.065, .170, -.200)), (46, (-.078, .190, -.235)), (50, (-.040, .010, -.150)), (54.5, (.010, -.640, -.050)), (58, (.030, -1.330, -.130)), (61.5, (.036, -1.480, -.280)), (69, (.030, -1.485, -.272)), (83, (.006, -1.505, -.125)), (96, None), (n, None)], (.0012, .0015, .0015)),
-        chau=r(L["chau"] + [(20, (-2, -3, -60)), (46, (-3, -4, -64)), (50.5, (2, -2, -50)), (57.6, (11, 2, -10)), (62, (14, 2, -4)), (70, (13, 2, -6)), (84, None), (n, None)], (.0, .2, .4)), nguc=r(L["nguc"] + [(20, (1, -6, -30)), (46, (0, -7, -34)), (51.5, (6, -4, -30)), (58, (16, 3, -2)), (62.5, (20, 3, 2)), (71, (18, 2, 0)), (86, None), (n, None)], (.5, .2, .6)),
+        chau=r(L["chau"] + [(20, (-2, -3, -18)), (46, (-3, -4, -19)), (50.5, (2, -2, -17)), (57.6, (11, 2, 2)), (62, (14, 2, 6)), (70, (13, 2, 5)), (84, None), (n, None)], (.0, .2, .4)), nguc=r(L["nguc"] + [(20, (1, -6, -10)), (46, (0, -7, -10.5)), (51.5, (6, -4, -13.1)), (58, (14, 3, 4)), (62.5, (18, 3, 8)), (71, (16, 2, 6)), (86, None), (n, None)], (.5, .2, .6)),
         vai_r=L["vai_r"] + [(46, (6, -15)), (52, (5, -10)), (58.4, (3, 15)), (71, (2, 14)), (85, None), (n, None)], vai_l=L["vai_l"] + [(46, (2, 12)), (59, (2, -4)), (85, None), (n, None)],
-        giao=L["giao"] + [(20, "H", (-.345, .235, 1.040), (9.6, 4.), .40, .97), (46, "H", (-.350, .250, 1.020), (9.8, 3.5), .40, 1.02), (51, "H", (-.315, .130, .990), (9., 5.), .40, 1.02), (55, "H", (-.240, -.120, .950), (7.2, 6.), .40, .82), DAM(58.6, 7., .34), DAM(62, 10., .34), DAM(69, 10.5, .34), (80, "H", (-.268, -.110, .890), (6.6, 8.), .44, .94), (91, *[None] * 5), (n, *[None] * 5)],
+        giao=L["giao"] + [(20, "Y", (-.285, 0.16, -.195), (1, 4.), .40, 1.06), (46, "Y", (-.290, 0.17, -.198), (1, 3.5), .40, 1.07), (51, "Y", (-.272, .125, -.215), (1, 5.), .40, 1.03), (55, "Y", (-.205, -.080, -.235), (4.5, 6.), .40, .84), DAM(58.6, 7., .34), DAM(62, 10., .34), DAM(69, 10.5, .34), (80, "Y", (-.192, -.090, -.280), (5.5, 8.), .44, .92), (91, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=L["khuyu_r"] + [(51, (-.60, .80, -.10)), (58.6, (-.80, .30, -.55)), (70, (-.80, .30, -.55)), (83, None), (n, None)],
         chan_l=[(0, None), (47.4, None), (49.4, (.150, -.440), .050, -10, 16), (53.6, (.154, -1.080), .220, -9, 4), (57.6, (.158, -1.930), .050, -8, -12), (59.4, (.158, -2.010), 0, -8, -4), (60.4, (.158, -2.010), 0, -8, 0), (87, (.158, -2.010), 0, -10, 0), (91, (.154, -1.980), .020, -10, 6), (95, (.150, -1.950), 0, -10, 0), (n, None)],
         chan_r=[(0, None), (14, (-.215, .235), 0, -62, 0), (46, (-.215, .235), 0, -64, 0), (50, (-.215, .235), 0, -48, 34), (52.6, (-.215, .200), .010, -36, 62), (56, (-.210, -.260), .110, -30, 68), (60, (-.215, -.740), .012, -28, 62), (62, (-.215, -.830), 0, -28, 60), (70, (-.215, -.840), 0, -34, 52), (77, (-.215, -.980), .036, -48, 28), (84, (-.215, -1.315), 0, -58, 10), (n, None)], nhin=[(0, (0, -2)), (n, (0, -2))])
@@ -427,9 +448,9 @@ def don_chay():
     """Dang chay nhanh: tay trai chup lay can giao, dap chan trai bat toi, mui giao dam dung luc chan trai cham dat; chan phai buoc theo ham lai."""
     KHO[P_ + "ChayNhanh"]; n, T = 46, 2.72
     K = dict(hong=[(0, (.0, -.050, -.022)), (2, (.0, -.470, -.046)), (4.6, (.002, -1.010, .010)), (8, (.0, -1.560, .078)), (11, (.010, -1.960, .020)), (13, (.026, -2.190, -.090)), (16, (.032, -2.370, -.160)), (21, (.020, -2.475, -.130)), (29, (.004, -2.640, -.090)), (39, None), (n, None)],
-        chau=[(0, (12, 0, 0)), (4.6, (6, 0, -20)), (9, (1, -3, -44)), (11, (6, -1, -26)), (13.2, (13, 2, -8)), (16.5, (14, 2, -2)), (24, (9, 1, -10)), (36, None), (n, None)], nguc=[(0, (10, 0, 0)), (5, (8, 0, -14)), (9.4, (5, -5, -24)), (11.4, (10, -3, -14)), (13.6, (19, 3, -2)), (17, (20, 3, 4)), (25, (14, 1, -4)), (37, None), (n, None)],
+        chau=[(0, (12, 0, 0)), (4.6, (6, 0, -12.4)), (9, (1, -3, -23.7)), (11, (6, -1, -16.1)), (13.2, (13, 2, 2)), (16.5, (14, 2, 6)), (24, (9, 1, -6.2)), (36, None), (n, None)], nguc=[(0, (10, 0, 0)), (5, (8, 0, -9.5)), (9.4, (5, -5, -11.7)), (11.4, (10, -3, -9.5)), (13.6, (17, 3, 4)), (17, (18, 3, 8)), (25, (14, 1, -3)), (37, None), (n, None)],
         vai_r=[(0, None), (5, (2, -6)), (8.8, (4, -12)), (13, (3, 15)), (17, (3, 14)), (26, None), (n, None)], vai_l=[(0, None), (9, (3, 8)), (13.5, (2, -2)), (24, None), (n, None)],
-        giao=[(0, "H", (-.345, -.170, 1.000), (3., 7.), MANG, 1.50), (4.6, "H", (-.335, .060, 1.120), (6., 5.), .70, 1.24), (8.6, "H", (-.330, .200, 1.200), (8.8, 1.), .42, 1.08), (11, "H", (-.260, .020, 1.080), (7.4, 6.), .42, .88), DAM(13.2, 8., .34), DAM(15.6, 9., .34), (21, "H", (-.230, -.150, .930), (6.4, 9.), .45, .90), (29, *[None] * 5), (n, *[None] * 5)],
+        giao=[(0, "H", (-.345, -.170, 1.000), (3., 7.), MANG, 1.50), (4.6, "H", (-.320, .040, 1.120), (5., 5.), .70, 1.20), (8.6, "Y", (-.285, .160, -.195), (3., 2.), .42, 1.07), (11, "Y", (-.225, -.020, -.225), (4.5, 6.), .42, .88), DAM(13.2, 8., .34), DAM(15.6, 9., .34), (21, "Y", (-.172, -.140, -.280), (5.5, 9.), .45, .90), (29, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(0, None), (8.6, (-.70, .70, .15)), (13.2, (-.80, .30, -.50)), (17, (-.80, .30, -.50)), (24, None), (n, None)], tay_trai=[(0, 0.), (2.5, 0.), (7.5, 1.), (n, 1.)],
         chan_l=[(0, (.080, -.520), 0, 4, 0), (3, (.080, -.520), 0, 4, 22), (4, (.080, -.525), .003, 4, 60), (5.4, (.085, -.690), .110, 3, 72), (6.6, (.092, -.920), .200, 2, 68), (8.6, (.120, -1.560), .300, 0, 44), (11, (.145, -2.400), .150, -4, -6), (12.8, (.155, -2.660), .006, -6, -10), (14, (.155, -2.660), 0, -6, 0), (23, (.155, -2.660), 0, -8, 0), (26.5, (.155, -2.890), .040, -8, 6), (30.5, (.150, -3.120), 0, -10, -2), (32, (.150, -3.120), 0, -10, 0), (n, None)],
         chan_r=[(0, (-.060, .420), .430, -6, 64), (2, (-.060, -.350), .280, -6, 40), (4.6, (-.090, -1.220), .330, -8, 24), (7, (-.125, -1.500), .400, -10, 50), (10, (-.160, -1.530), .350, -12, 80), (13, (-.190, -1.615), .205, -14, 82), (16.6, (-.205, -1.985), .110, -30, 46), (19.6, (-.215, -2.230), .006, -50, 14), (20.6, (-.215, -2.230), 0, -52, 14), (30.5, (-.215, -2.230), 0, -56, 18), (33, (-.215, -2.370), .032, -58, 22), (36, (-.215, -2.485), 0, -58, 10), (n, None)], nhin=[(0, (0, -2)), (n, (0, -2))])
@@ -440,9 +461,9 @@ def don_lan():
     """Ngay khi lan xong: con dang ngoi xom thi dap hai chan bat len, mui giao dam cheo tu duoi len."""
     KHO[P_ + "LanNe"]; n, T = 42, .55
     K = dict(hong=[(0, (0, -.010, -.550)), (3.4, (-.016, -.110, -.480)), (6.4, (-.012, -.320, -.330)), (9.8, (.018, -.600, -.150)), (12.4, (.022, -.660, -.120)), (19, (.008, -.600, -.110)), (31, None), (n, None)],
-        chau=[(0, (20, 0, -10)), (4.4, (16, -2, -22)), (9.6, (9, 1, -12)), (12.4, (8, 2, -4)), (19, (5, 1, -14)), (31, None), (n, None)], nguc=[(0, (40, 0, 0)), (5, (24, -2, -12)), (10, (12, 3, -4)), (12.8, (9, 4, 2)), (19.5, (9, 1, -4)), (31, None), (n, None)],
+        chau=[(0, (20, 0, -10)), (4.4, (16, -2, -13.6)), (9.6, (9, 1, -7.4)), (12.4, (8, 2, 4)), (19, (5, 1, -8.6)), (31, None), (n, None)], nguc=[(0, (40, 0, 0)), (5, (24, -2, -9)), (10, (12, 3, -3)), (12.8, (9, 4, 6)), (19.5, (9, 1, -3)), (31, None), (n, None)],
         vai_r=[(0, None), (5, (0, -8)), (10, (4, 12)), (12.6, (5, 12)), (20, None), (n, None)], vai_l=[(0, None), (20, None), (n, None)],
-        giao=[(0, "H", (-.335, -.160, .480), (3., 12.), .95, 1.34), (5.0, "H", (-.300, .020, .610), (7.6, 19.), .44, .98), (7, "H", (-.245, -.060, .690), (7., 19.), .44, .90), DAM(10, 17.), DAM(12, 16.5), (17, "H", (-.230, -.150, .950), (6.4, 11.), .45, .90), (24, *[None] * 5), (n, *[None] * 5)],
+        giao=[(0, "H", (-.335, -.160, .480), (3., 12.), .95, 1.34), (5.0, "H", (-.300, .020, .610), (7.6, 19.), .44, .98), (7, "H", (-.245, -.060, .690), (7., 19.), .44, .90), DAM(10, 17., p=(.075, -.262, -.262)), DAM(12, 16.5, p=(.065, -.268, -.262)), (17, "Y", (-.172, -.140, -.275), (5.5, 11.), .45, .90), (24, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(0, (-.70, .60, -.40)), (4.8, (-.45, .90, .10)), (10, (-.80, .30, -.55)), (12.6, (-.80, .30, -.55)), (20, None), (n, None)], khuyu_l=[(0, (.75, .30, -.60)), (8, None), (n, None)], tay_trai=[(0, 0.), (4, .30), (7, .8), (10, 1.), (n, 1.)],
         chan_l=[(0, (.200, -.560), .060, 6, -10), (2.4, (.180, -.740), .040, 0, -12), (4.8, (.160, -.900), 0, -8, -8), (6.4, (.160, -.900), 0, -10, 0), (22, (.155, -.920), 0, -10, 0), (n, None)],
         chan_r=[(0, (-.225, -.180), 0, -30, 20), (5, (-.225, -.180), 0, -36, 34), (9.8, (-.225, -.180), 0, -30, 50), (13, (-.225, -.180), 0, -30, 52), (17, (-.225, -.180), 0, -38, 42), (20.5, (-.220, -.240), .028, -48, 26), (24.5, (-.215, -.315), 0, -58, 10), (n, None)], nhin=[(0, (0, -6)), (8, (0, -2)), (n, (0, -2))])
@@ -453,10 +474,10 @@ def don_nhay(khong=False):
     """Nhay len, hai tay gio giao qua vai phai roi cam thang mui xuong dat truoc mat dung luc cham dat. Cung moc khung voi NhayChem: 20 dang bay, 33 giu don, 36 cham dat. khong=True: ban danh trong game khi DANG o tren khong, bo do cao bay vi game tu lo."""
     n, T = 68, 1.45; A, B = 17.5, 36; cao = lambda f: .46 * 4 * (f - A) / (B - A) * (1 - (f - A) / (B - A)) if A < f < B else 0.
     K = dict(hong=[(0, None), (5, (-.004, .040, -.130)), (9.5, (-.004, .000, -.215)), (13.5, (.0, -.150, -.120)), (A, (.0, -.420, .010)), (26, (.0, -.835, -.010)), (33, (.008, -1.165, -.030)), (B, (.014, -1.305, -.110)), (40, (.026, -1.430, -.330)), (47, (.024, -1.435, -.335)), (55, (.008, -1.430, -.190)), (63, None), (n, None)],
-        chau=[(0, None), (9, (9, 0, -42)), (A, (-2, -2, -46)), (26, (-8, -3, -48)), (33, (-5, -2, -44)), (35, (0, -1, -38)), (38, (9, 2, -30)), (41, (12, 2, -28)), (47.5, (12, 2, -28)), (61, None), (n, None)], nguc=[(0, None), (9.5, (14, 0, -16)), (18, (-4, -4, -22)), (26.5, (-12, -5, -22)), (33.5, (-10, -4, -20)), (35.6, (-3, -3, -17)), (39.4, (13, 1, -12)), (42.6, (17, 1, -12)), (48, (16, 1, -12)), (62, None), (n, None)],
+        chau=[(0, None), (9, (9, 0, -39.1)), (A, (-2, -2, -42.8)), (26, (-8, -3, -44.5)), (33, (-5, -2, -41)), (35, (0, -1, -35.6)), (38, (9, 2, -27.9)), (41, (12, 2, -25.9)), (47.5, (12, 2, -25.9)), (61, None), (n, None)], nguc=[(0, None), (9.5, (14, 0, -15.1)), (18, (-4, -4, -20.4)), (26.5, (-12, -5, -20.4)), (33.5, (-10, -4, -18.6)), (35.6, (-3, -3, -15.9)), (39.4, (13, 1, -11.1)), (42.6, (17, 1, -10.9)), (48, (16, 1, -10.9)), (62, None), (n, None)],
         vai_r=[(0, None), (10, (3, -8)), (19, (16, -6)), (34.5, (18, -6)), (38.4, (6, 10)), (48, (4, 10)), (60, None), (n, None)], vai_l=[(0, None), (19, (10, 8)), (34, (12, 8)), (38.6, (2, 8)), (48, (2, 8)), (61, None), (n, None)],
-        giao=[(0, *[None] * 5), (7, "H", (-.290, .070, .950), (7.4, 14.), .46, 1.02), (12.5, "W", (-.110, -.400, -.020), (9., 13.), .44, .88), (18.5, "W", (-.105, -.415, .125), (10., 12.), .44, .88), (26, "W", (-.105, -.415, .150), (10., 2.), .44, .88), (33.5, "W", (-.105, -.405, .110), (10., -16.), .44, .88), (36.4, "W", (-.060, -.340, -.070), (8., -25.), .44, .78), (39, "W", (-.050, -.180, -.222), (8., -25.), .42, .76), (47, "W", (-.050, -.175, -.226), (8., -25.), .42, .76), (55, "W", (-.080, -.110, -.300), (7., -4.), .44, .94), (63, *[None] * 5), (n, *[None] * 5)],
-        khuyu_r=[(0, None), (13, (-.80, .35, -.30)), (48, (-.80, .35, -.30)), (58, None), (n, None)], khuyu_l=[(0, None), (14, (.75, .10, -.65)), (48, (.75, .10, -.65)), (56, None), (n, None)],
+        giao=[(0, *[None] * 5), (7, "Y", (-.265, .060, -.240), (5.5, 14.), .46, 1.05), (12.5, "W", (-.110, -.400, -.020), (9., 13.), .44, .88), (18.5, "W", (-.105, -.415, .125), (10., 12.), .44, .88), (26, "W", (-.105, -.415, .150), (10., 2.), .44, .88), (33.5, "W", (-.105, -.405, .110), (10., -16.), .44, .88), (36.4, "W", (-.060, -.340, -.070), (8., -25.), .44, .78), (39, "W", (-.050, -.200, -.222), (8., -25.), .42, .74), (47, "W", (-.050, -.195, -.226), (8., -25.), .42, .74), (55, "W", (-.040, -.130, -.290), (6., -4.), .44, .90), (63, *[None] * 5), (n, *[None] * 5)],
+        khuyu_r=[(0, None), (13, (-.80, .35, -.30)), (48, (-.80, .35, -.30)), (58, None), (n, None)], khuyu_l=[(0, None), (14, (.75, .10, -.65)), (48, (.60, .05, -.80)), (56, None), (n, None)],
         chan_l=[(0, None), (12.5, None), (A, (.150, -.400), 0, -10, 60), (20, (.150, -.500), .060, -8, 72), (26, (.150, -.960), .200, -6, 52), (32, (.150, -1.560), .170, -8, 4), (35.2, (.150, -1.830), .020, -10, -8), (B, (.150, -1.850), 0, -10, -6), (37.4, (.150, -1.850), 0, -10, 0), (n, None)],
         chan_r=[(0, None), (12, (-.215, .235), 0, -50, 44), (14.2, (-.212, .200), .030, -42, 60), (17.5, (-.190, -.310), .280, -26, 46), (21, (-.180, -.720), .360, -20, 34), (26, (-.185, -.860), .320, -24, 52), (32, (-.205, -.960), .160, -34, 60), (36.4, (-.215, -1.000), .0, -40, 54), (41, (-.215, -1.000), 0, -36, 62), (48, (-.215, -1.000), 0, -38, 60), (53, (-.215, -1.090), .034, -50, 32), (58.5, (-.215, -1.215), 0, -58, 10), (n, None)], nhin=[(0, (0, -2)), (20, (0, -8)), (36, (0, -14)), (41, (0, -24)), (48, (0, -22)), (60, (0, -2)), (n, (0, -2))])
     return hai_tay("DonNhay" + ("Khong" if khong else ""), n, T, K, pha=dict(lay_da=(0, 17), bay=(17, 33), chem=(35, 40), theo=(40, 48), thu=(48, n)), nang=None if khong else cao)
@@ -466,8 +487,8 @@ def don_nhay(khong=False):
 def gat():
     """Gat don: mui giao ve mot vong nho, can giao hat vu khi doi thu sang trai roi ve ngay the thu."""
     n = 32
-    K = dict(hong=[(0, None), (3.5, (-.010, .045, -.095)), (8, (.030, -.030, -.110)), (12, (.032, -.034, -.106)), (24, None), (n, None)], chau=[(0, None), (3.5, (4, 0, -42)), (8, (5, 1, -12)), (12, (5, 1, -8)), (24, None), (n, None)], nguc=[(0, None), (3.8, (8, -1, -18)), (8.4, (10, 2, 8)), (12.4, (10, 2, 10)), (25, None), (n, None)],
-        giao=[(0, *[None] * 5), (3.8, "W", (-.080, -.050, -.370), (-8., 14.), .46, 1.06), (6.2, "W", (-.060, -.070, -.390), (4., 30.), .46, 1.04), (8.6, "W", (-.045, -.080, -.400), (30., 40.), .46, 1.02), (12, "W", (-.045, -.080, -.400), (35., 39.), .46, 1.02), (18, "W", (-.070, -.060, -.380), (18., 20.), .46, 1.06), (25, *[None] * 5), (n, *[None] * 5)], khuyu_r=[(0, None), (8.6, (-.75, .45, -.60)), (13, (-.75, .45, -.60)), (22, None), (n, None)],
+    K = dict(hong=[(0, None), (3.5, (-.010, .045, -.095)), (8, (.030, -.030, -.110)), (12, (.032, -.034, -.106)), (24, None), (n, None)], chau=[(0, None), (3.5, (4, 0, -23.1)), (8, (5, 1, -7.4)), (12, (5, 1, -4.9)), (24, None), (n, None)], nguc=[(0, None), (3.8, (8, -1, -10.4)), (8.4, (10, 2, 8)), (12.4, (10, 2, 10)), (25, None), (n, None)],
+        giao=[(0, *[None] * 5), (3.8, "W", (-.060, -.020, -.315), (-6., 14.), .46, .98), (6.2, "W", (-.045, -.040, -.325), (4., 26.), .46, .96), (8.6, "W", (-.035, -.050, -.330), (26., 34.), .46, .95), (12, "W", (-.035, -.050, -.330), (30., 33.), .46, .95), (18, "W", (-.050, -.020, -.315), (14., 18.), .46, .96), (25, *[None] * 5), (n, *[None] * 5)], khuyu_r=[(0, None), (8.6, (-.75, .45, -.60)), (13, (-.75, .45, -.60)), (22, None), (n, None)],
         chan_l=[(0, None), (3, None), (5.4, (.155, -.450), .028, -6, 4), (8, (.160, -.480), 0, 0, 0), (17, (.160, -.480), 0, -2, 0), (20, (.155, -.440), .022, -8, 6), (23, None), (n, None)], chan_r=[(0, None), (4, (-.215, .235), 0, -58, 8), (9, (-.215, .235), 0, -46, 24), (14, (-.215, .235), 0, -46, 24), (24, None), (n, None)])
     return hai_tay("Gat", n, 0., K, pha=dict(lay_da=(0, 4), gat=(4, 11), thu=(11, n)))
 
@@ -475,7 +496,7 @@ def gat():
 def huc():
     """Thuc chuoi giao: mui giao vong ra sau ben trai, hong phai xoay toi day chuoi giao quat ngang vao mat doi thu."""
     n, T = 42, .40
-    K = dict(hong=[(0, None), (4, (-.020, .050, -.100)), (8, (.010, -.120, -.100)), (11.6, (.030, -.350, -.112)), (15, (.030, -.380, -.112)), (22, (.014, -.390, -.096)), (34, None), (n, None)], chau=[(0, None), (4, (3, 0, -44)), (8, (5, 0, -14)), (11.8, (8, 1, 28)), (15, (8, 1, 34)), (23, (5, 0, 4)), (35, None), (n, None)], nguc=[(0, None), (4.4, (8, 0, -18)), (8.4, (10, 0, -4)), (12.2, (14, 2, 22)), (15.4, (14, 2, 26)), (24, (10, 0, 2)), (36, None), (n, None)],
+    K = dict(hong=[(0, None), (4, (-.020, .050, -.100)), (8, (.010, -.120, -.100)), (11.6, (.030, -.350, -.112)), (15, (.030, -.380, -.112)), (22, (.014, -.390, -.096)), (34, None), (n, None)], chau=[(0, None), (4, (3, 0, -23.7)), (8, (5, 0, -8.6)), (11.8, (8, 1, 28)), (15, (8, 1, 34)), (23, (5, 0, 4)), (35, None), (n, None)], nguc=[(0, None), (4.4, (8, 0, -10.4)), (8.4, (10, 0, -3)), (12.2, (14, 2, 22)), (15.4, (14, 2, 26)), (24, (10, 0, 2)), (36, None), (n, None)],
         vai_r=[(0, None), (5, (2, -6)), (12, (6, 14)), (16, (6, 14)), (25, None), (n, None)], vai_l=[(0, None), (12, (4, -10)), (16, (4, -10)), (26, None), (n, None)],
         giao=[(0, *[None] * 5), (4, "W", (-.060, -.200, -.150), (18., 8.), .50, .96), (7, "W", (.040, -.290, -.170), (58., 16.), .52, .96), (9.6, "W", (.110, -.330, -.210), (112., 12.), .54, .98), (12, "W", (.130, -.315, -.250), (150., 6.), .55, .99), (14.6, "W", (.130, -.285, -.265), (154., 6.), .55, .99), (20, "W", (.060, -.215, -.345), (98., 16.), .52, .96), (27, "W", (-.010, -.160, -.410), (38., 15.), .48, .96), (34, *[None] * 5), (n, *[None] * 5)],
         khuyu_r=[(0, None), (4, (-.80, .35, -.30)), (26, (-.80, .35, -.30)), (35, None), (n, None)], khuyu_l=[(0, None), (4, (.75, .10, -.65)), (26, (.75, .10, -.65)), (35, None), (n, None)],

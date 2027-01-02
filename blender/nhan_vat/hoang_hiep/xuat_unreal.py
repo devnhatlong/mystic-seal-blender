@@ -66,7 +66,7 @@ def luoi_bac():
 def hai_tay():
     """Vu khi hai tay: [giay, 0..1] = tay trai dang nam tren can bao nhieu phan, moi khung mot moc. Game dua vao do de khoa tay trai dung tren can (nhan vat vai rong, tay ngan hon van nam dung)."""
     import don_danh as DD
-    J = {t: [[round(f / 30, 4), round(float(DD.cong(D["bam_l"], f)[0]), 3)] for f in range(D["n"] + 1)] for t, D in ((t, DD.DON[t]) for t in DD.DON) if D.get("giao")}; json.dump(J, open(os.path.join(RA, "hai_tay.json"), "w")); print("HAI TAY", len(J), "dong tac")
+    J = {t: [[round(f / 30, 4), round(float(DD.cong(D["bam_l"], f)[0]), 3)] for f in range(D["n"] + 1)] for t, D in ((t, DD.DON[t]) for t in DD.DON) if D.get("giao") or D.get("katana")}; json.dump(J, open(os.path.join(RA, "hai_tay.json"), "w")); print("HAI TAY", len(J), "dong tac")
 
 
 def duong_goc():

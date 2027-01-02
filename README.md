@@ -368,7 +368,7 @@ Một người đàn ông chưa mặc đồ, chỉ có quần lót. **Mọi nhâ
 
 | Trong thư mục đó | Nội dung |
 | --- | --- |
-| `nguoi_mac_dinh.blend` | Người hoàn chỉnh, nhấn `Space` để xem động tác tay không, rồi tới bộ động tác cầm giáo |
+| `nguoi_mac_dinh.blend` | Người hoàn chỉnh, nhấn `Space` để xem động tác tay không, rồi tới bộ cầm giáo và bộ cầm katana hai tay |
 | `than.py` | Da, mắt, lông mày, quần lót. Da chia 8 vùng vật liệu `MB_da_...`, đồ che vùng nào thì ẩn vùng đó |
 | `toc.py` | Tóc buộc sau gáy, là một món rời nên đổi kiểu khác được |
 | `nan_than.py`, `mau_than.npz` | Dáng người và khuôn mặt: sửa các số trong `DANG`, `DANG_MAT` |
@@ -510,6 +510,34 @@ python chay.py xuat_unreal.py --dong TN_Giao_Don1
 
 Bốn đòn trong chuỗi nối tiếp nhau, nên sửa `Don1` thì tính lại và xuất cả `Don2`. Không ghi tên nào thì lệnh đầu tính lại hết 39 động tác.
 
+### Cầm katana hai tay
+
+Tên đầy đủ là `TN_Katana_` cộng tên trong bảng. Khi đánh và đỡ thì hai tay cùng nắm chuôi, tay phải sát chuôi chắn, tay trái ở cuối chuôi. Đứng chơi, đi, chạy, ngồi, nhảy thì tay phải cầm một mình. Xem trong `nguoi_mac_dinh.blend`, sau phần cầm giáo.
+
+| Đòn | Là gì | Số khung | Chạm mục tiêu | Lăn hoặc nối đòn từ | Di chuyển |
+| --- | --- | --- | --- | --- | --- |
+| `Don1` | Chém chéo từ vai phải xuống hông trái | 36 | 10 | 15 (nối `Don2`) | tới 0,42 m |
+| `Don2` | Chém chéo ngược lại, từ vai trái xuống hông phải | 38 | 10 | 17 (nối `Don3`) | tới 0,30 m |
+| `Don3` | Chém ngang từ phải sang trái | 46 | 11 | 20 (nối `Don4`) | tới 0,40 m |
+| `Don4` | Giơ cao quá đầu rồi bổ xuống, kết chuỗi | 60 | 19 | 30 | tới 0,58 m |
+| `DonManh` | Chém chéo mạnh, bước dài, dồn cả người | 64 | 21 | 36 | tới 0,90 m |
+| `DonTuLuc` | Tụ lực: giấu kiếm bên hông phải, giữ ở khung 19 đến 46, rồi lao tới chém ngang | 106 | 57 | 76 | tới 1,50 m |
+| `DonChay` | Chém ngang khi đang chạy nhanh | 48 | 13 | 26 | tới 2,60 m |
+| `DonLan` | Đâm thẳng bằng hai tay ngay sau khi lăn | 46 | 14 | 20 | tới 0,85 m |
+| `DonNhay` | Nhảy lên, bổ kiếm xuống | 68 | 36 |  | tới 1,45 m |
+| `DonNhayKhong` | Như trên, bỏ phần bay lên vì độ cao do game quyết định. Game dùng bản này | 68 | 36 |  | tới 1,45 m |
+| `Gat` | Gạt vũ khí của đối thủ | 32 | 7 | 20 | tại chỗ |
+| `Huc` | Thúc chuôi kiếm vào mặt | 42 | 12 | 23 | tới 0,40 m |
+
+Các động tác thường có cùng tên với bộ giáo.
+
+Muốn chỉnh thì sửa `bo_katana.py` trong `hoang_hiep`. Thế thủ nằm ở `THU` và `CAM`, thế đỡ ở `CHE`, ngón tay ôm chuôi ở `NAM_KATANA` trong `khung.py`, mỗi đòn là một hàm cùng tên (`don1`, `don_manh`, ...). Sửa xong thì chạy như bộ giáo:
+
+```powershell
+python chay.py bo_katana.py TN_Katana_Don1
+python chay.py xuat_unreal.py --dong TN_Katana_Don1
+```
+
 ## Vũ khí
 
 Vũ khí là **món rời**, không thuộc về nhân vật nào. Mỗi món một thư mục trong `blender/vu_khi`. Katana và khiên của samurai vẫn nằm trong thư mục samurai vì vỏ kiếm gắn liền với bộ giáp.
@@ -520,6 +548,8 @@ Vũ khí là **món rời**, không thuộc về nhân vật nào. Mỗi món m�
 | `giao.py` | Dựng cây giáo và ảnh vật liệu. Chạy không kèm gì là dựng lại, kèm `--xuat` là xuất cho Unreal, kèm `--deo` là tính lại chỗ đeo sau lưng |
 | `parts/`, `tex/` | Mô hình và ảnh dùng khi ghép vào file xem |
 
+`vu_khi/katana` cũng chia như vậy: katana hai tay và vỏ kiếm, lưỡi giống katana của samurai, chuôi dài hơn 4 cm cho hai tay nắm. Dựng lại bằng `katana.py`.
+
 **Thêm một vũ khí mới:**
 
 1. Chép thư mục `vu_khi/giao` thành thư mục mới rồi sửa phần dựng hình. Chỗ tay phải nắm phải nằm đúng ở `KIEM["tam"]`, thân vũ khí chạy theo `KIEM["huong"]` (cả hai trong `khung.py`), như vậy vào game là khớp tay ngay.
@@ -529,7 +559,7 @@ Vũ khí là **món rời**, không thuộc về nhân vật nào. Mỗi món m�
 
 ## Bộ động tác dùng chung
 
-Cả 82 động tác của Hoang Hiệp và 111 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
+Cả 82 động tác của Hoang Hiệp và 150 động tác `TN_` nằm trên bộ xương Manny của Unreal, nên **mọi nhân vật dùng bộ xương đó đều diễn được**, không riêng Hoang Hiệp. Đã nhập thử vào một bản sao của project Unreal: các khớp kiểm tra đúng vị trí, và chạy được trên cả Manny lẫn Quinn. Hai boss có bộ xương riêng nên không dùng được bộ này.
 
 Nằm trong `blender/nhan_vat/dong_tac_chung`:
 
